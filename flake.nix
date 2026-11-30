@@ -34,6 +34,7 @@
             packages = [
               pkgs.maestro
               pkgs.jdk21
+              pkgs.jdk25
               androidComposition.androidsdk
 
               (pkgs.writeShellScriptBin "tests-maestro" ''
@@ -88,7 +89,18 @@
             ];
 
             shellHook = ''
-              export JAVA_HOME="${pkgs.jdk21.home}"
+              # Gradle needs JDK 25 (Kotlin plugin) and JDK 21 (pinyin4kot/hsktextviews).
+              # gradle.properties points Gradle at .gradle/toolchains/jdk{21,25}; refresh
+              # those symlinks each time the shell is entered so no auto-provisioning
+              # (or IntelliJ's broken generic JDKs) is involved.
+              export JAVA_HOME="${pkgs.jdk25.home}"
+              project_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+              mkdir -p "$project_root/.gradle/toolchains"
+              ln -sfn "${pkgs.jdk21.home}" "$project_root/.gradle/toolchains/jdk21"
+              ln -sfn "${pkgs.jdk25.home}" "$project_root/.gradle/toolchains/jdk25"
+              # AGP's Maven aapt2 is a generic binary and cannot run on NixOS;
+              # point it at the patched aapt2 from the Nix Android build-tools.
+              ln -sfn "${androidSdk}/build-tools/37.0.0/aapt2" "$project_root/.gradle/aapt2"
               export ANDROID_HOME="${androidSdk}"
               export ANDROID_SDK_ROOT="${androidSdk}"
               export PATH="${androidSdk}/emulator:${androidSdk}/cmdline-tools/13.0/bin:${androidSdk}/platform-tools:$PATH"
