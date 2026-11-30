@@ -1,0 +1,36 @@
+appId: fr.berliat.hskwidget
+---
+# CUJ: Dictionary / P1 / Back from the first search of a session returns to
+# the initial dictionary state, not to a screen still showing that query.
+- launchApp:
+      clearState: true
+
+- tapOn: "Search pinyin, definition, hanzi"
+- inputText: "nihao"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "你"
+    timeout: 6000
+
+- tapOn: "nihao"
+- eraseText: 100
+- inputText: "外星人"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "space alien; extraterrestrial"
+    timeout: 6000
+
+# Back one step: the previous search and its query in the field.
+- back
+- extendedWaitUntil:
+    visible: "你"
+    timeout: 6000
+- assertVisible: "nihao"
+- assertNotVisible: "space alien; extraterrestrial"
+
+# Back again: the start destination, whose search field must be empty again.
+- back
+- extendedWaitUntil:
+    visible: "Search pinyin, definition, hanzi"
+    timeout: 6000
+- assertNotVisible: "nihao"

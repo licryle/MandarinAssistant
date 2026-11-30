@@ -59,6 +59,10 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
                     navController.navigate(event.screen)
                 }
 
+                is NavigationEvent.RestoreSearch -> {
+                    viewModel.appConfig.searchQuery.value = SearchQuery.processSearchQuery(event.query)
+                }
+
                 is NavigationEvent.Back -> {
                     val target = event.previous
                     val popped = target?.let { previous ->
@@ -92,7 +96,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
             }
 
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             DictionarySearchScreen(
@@ -100,12 +104,20 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
                 onAnnotate = { word ->
                     viewModel.navigationManager.navigate(Screen.Annotate(word.simplified))
                 },
-                onSearchTerm = { term -> viewModel.navigationManager.navigate(
-                    Screen.Dictionary(
-                        SearchQuery.fromString(term).copy(exactWord = true).toString())
+                onSearchTerm = { term ->
+                    viewModel.navigationManager.navigateSearch(
+                        Screen.Dictionary(
+                            SearchQuery.fromString(term).copy(exactWord = true).toString()),
+                        viewModel.appConfig.searchQuery.value.toString()
                     )
                 },
-                onNavigate = { screen -> viewModel.navigationManager.navigate(screen) }
+                onNavigate = { screen ->
+                    if (screen is Screen.Reader) {
+                        viewModel.navigationManager.navigateTransient(screen)
+                    } else {
+                        viewModel.navigationManager.navigate(screen)
+                    }
+                }
             )
         }
 
@@ -113,7 +125,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
             val args = backStackEntry.toRoute<Screen.Annotate>()
 
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             AnnotateScreen(
@@ -126,7 +138,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.Lists> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Lists>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             WordListScreen(
@@ -140,7 +152,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.Support> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Support>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             SupportScreen()
@@ -149,7 +161,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.About> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.About>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             AboutScreen()
@@ -158,7 +170,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.Widgets> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Widgets>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             WidgetsListScreen(
@@ -175,7 +187,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.Config> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Config>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             ConfigScreen(
@@ -192,7 +204,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.OCRCapture> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.OCRCapture>()
             LaunchedEffect(args) {
-                viewModel.navigationManager.registerScreenVisit(args)
+                viewModel.navigationManager.noteScreen(args)
             }
 
             CaptureImageScreen(onImageReady = { imageFile: PlatformFile ->
@@ -208,8 +220,7 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
         composable<Screen.Reader> { backStackEntry ->
             val args = backStackEntry.toRoute<Screen.Reader>()
             LaunchedEffect(args) {
-                val curr = viewModel.navigationManager.currentScreen.value
-                viewModel.navigationManager.registerScreenVisit(args, !(curr is Screen.Dictionary && SearchQuery.fromString(curr.search).query == args.preText ))
+                viewModel.navigationManager.noteScreen(args)
             }
 
             // File existence is disk I/O: never run it during composition (StrictMode
@@ -243,7 +254,12 @@ fun AppNavHost(viewModel : AppViewModel, navController: NavHostController) {
                     couldAnnotate = args.couldAnnotate,
                     onFavoriteClick = { word -> viewModel.navigationManager.navigate(Screen.Annotate(word.simplified)) },
                     onClickOCRAdd = { preText -> viewModel.navigationManager.navigate(Screen.OCRCapture(preText)) },
-                    onSearchTerm = { query -> viewModel.navigationManager.navigate(Screen.Dictionary(SearchQuery.fromString(query).copy(exactWord = true).toString())) }
+                    onSearchTerm = { query ->
+                        viewModel.navigationManager.navigateSearch(
+                            Screen.Dictionary(SearchQuery.fromString(query).copy(exactWord = true).toString()),
+                            viewModel.appConfig.searchQuery.value.toString()
+                        )
+                    }
                 )
             }
         }

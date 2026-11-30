@@ -16,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,16 +108,27 @@ fun DictionarySearchScreen(
     val isReaderMode = searchSettled && isEmptyResult && mayAnnotate
 
 
-    if (isReaderMode) {
-        onNavigate(
-            Screen.Reader(
-                preText = query,
-                imageFilePath = null,
-                couldAnnotate = couldAnnotate,
-                allowPicture = false
+    // Hand off to the Reader exactly once per query. This is an effect (not a
+    // composition-time side effect) so a recomposition before the destination
+    // switch cannot push several Readers, and coming back to this same entry
+    // cannot push another one. The marker is saved with the back-stack entry:
+    // re-searching the same text later from a *new* entry still opens it.
+    var handedOffQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(searchSettled, trimmedQuery, isReaderMode) {
+        if (!searchSettled) return@LaunchedEffect
+        if (isReaderMode && handedOffQuery != trimmedQuery) {
+            handedOffQuery = trimmedQuery
+            onNavigate(
+                Screen.Reader(
+                    preText = query,
+                    imageFilePath = null,
+                    couldAnnotate = couldAnnotate,
+                    allowPicture = false
+                )
             )
-        )
-        return
+        } else if (handedOffQuery != null && handedOffQuery != trimmedQuery) {
+            handedOffQuery = null
+        }
     }
 
     // Whenever searchQuery changes, scroll to top.

@@ -1,0 +1,44 @@
+appId: fr.berliat.hskwidget
+---
+# CUJ: Dictionary / P1 / Back from a Reader opened through a word detail
+# returns to the search it came from, and keeps walking through search history.
+- launchApp:
+      clearState: true
+
+- tapOn: "Search pinyin, definition, hanzi"
+- eraseText: 100
+- inputText: "nihao"
+- hideKeyboard
+- assertVisible: "你"
+
+- tapOn: "nihao"
+- eraseText: 100
+- inputText: "外星人"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "space alien; extraterrestrial"
+    timeout: 6000
+
+# Expand the card, then tap a collocation that is not in the dictionary.
+- tapOn: "space alien; extraterrestrial"
+- extendedWaitUntil:
+    visible: "外星人存在"
+    timeout: 3000
+- tapOn: "外星人存在"
+# "Space words" is the Reader's own filter chip, so this waits for the
+# destination switch rather than the similar dictionary no-result header.
+- extendedWaitUntil:
+    visible: "Space words"
+    timeout: 6000
+- assertVisible: "外星人存在 not in dictionary, add annotation?"
+
+# Back must unwind both the Reader and the failed search, not re-open it.
+- back
+- extendedWaitUntil:
+    visible: "space alien; extraterrestrial"
+    timeout: 6000
+- assertNotVisible: "外星人存在 not in dictionary, add annotation?"
+
+# One more back reaches the earlier search, not the app exit.
+- back
+- assertVisible: "你"

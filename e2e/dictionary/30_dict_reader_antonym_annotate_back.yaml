@@ -1,0 +1,54 @@
+appId: fr.berliat.hskwidget
+---
+# CUJ: Annotations / P1 / Annotating an antonym opened from the dictionary
+# returns to that exact search, and back keeps walking through search history.
+- launchApp:
+      clearState: true
+
+- tapOn: "Search pinyin, definition, hanzi"
+- eraseText: 100
+- inputText: "nihao"
+- hideKeyboard
+- assertVisible: "你"
+
+- tapOn: "nihao"
+- eraseText: 100
+- inputText: "外星人"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "space alien; extraterrestrial"
+    timeout: 6000
+
+# 地球人 is an antonym of 外星人 and is not in the dictionary.
+- tapOn: "space alien; extraterrestrial"
+- extendedWaitUntil:
+    visible: "地球人"
+    timeout: 3000
+- tapOn: "地球人"
+# "Space words" is the Reader's own filter chip, so this waits for the
+# destination switch rather than the similar dictionary no-result header.
+- extendedWaitUntil:
+    visible: "Space words"
+    timeout: 6000
+- assertVisible: "地球人 not in dictionary, add annotation?"
+
+- tapOn: "地球人 not in dictionary, add annotation?"
+- extendedWaitUntil:
+    visible: "Enter your notes:"
+    timeout: 3000
+- tapOn: "Save"
+
+# Saving must pop the annotation AND the Reader, landing on the antonym search.
+- extendedWaitUntil:
+    visible: "地球人 successfully saved"
+    timeout: 6000
+- assertNotVisible: "地球人 not in dictionary, add annotation?"
+- assertVisible: "地球人"
+
+# Back walks through the searches that preceded it.
+- back
+- extendedWaitUntil:
+    visible: "space alien; extraterrestrial"
+    timeout: 6000
+- back
+- assertVisible: "你"

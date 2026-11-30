@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 
 import fr.berliat.hskwidget.core.SnackbarManager
-import fr.berliat.hskwidget.domain.SearchQuery
 import fr.berliat.hskwidget.ui.dismissKeyboardOnTap
 import fr.berliat.hskwidget.ui.application.content.AppBar
 import fr.berliat.hskwidget.ui.application.content.AppBarViewModel
@@ -78,14 +77,12 @@ fun AppView(
         val appBarViewModel = remember {
             AppBarViewModel(
                 prefsStore = viewModel.appConfig,
-                onQueryChange = {
-                    str ->
-                        if (viewModel.navigationManager.currentScreen.value is Screen.Dictionary) {
-                            viewModel.appConfig.searchQuery.value = SearchQuery.processSearchQuery(str)
-                            viewModel.navigationManager.registerScreenVisit(Screen.Dictionary(str))
-                        } else {
-                            viewModel.navigationManager.navigate(Screen.Dictionary(str))
-                        }
+                onQueryChange = { str ->
+                    // Every settled query is a real navigation entry, so back
+                    // walks through the words the user searched instead of
+                    // only through destination changes.
+                    val originQuery = viewModel.appConfig.searchQuery.value.toString()
+                    viewModel.navigationManager.navigateSearch(Screen.Dictionary(str), originQuery)
                 }
             )
         }
