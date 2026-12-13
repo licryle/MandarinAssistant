@@ -147,11 +147,13 @@ actual class FlashcardWidgetProvider actual constructor()
          * This is a workaround for a Bug in handling systemwide events.
          * An empty WorkManager queue will trigger an APPWIGET_UPDATE event, which is undesired.
          * Read more at: https://www.reddit.com/r/android_devs/comments/llq2mw/question_why_should_it_be_expected_that/
+         *
+         * The old getWorkInfosByTag(...).get() pre-check blocked the main
+         * thread on every app start. It is redundant: the enqueue below uses
+         * the same unique name with ExistingWorkPolicy.KEEP, so an existing
+         * pending work makes it a no-op — same end state, no blocking call.
          */
         fun preventUnnecessaryAppWidgetUpdates(context: Context) {
-            val workInfos = WorkManager.getInstance(context).getWorkInfosByTag("always_pending_work")
-            if (workInfos.get().isNotEmpty()) return
-
             val alwaysPendingWork = OneTimeWorkRequestBuilder<DummyWorker>()
                 .setInitialDelay(5000L, TimeUnit.DAYS)
                 .addTag("always_pending_work")
@@ -162,8 +164,6 @@ actual class FlashcardWidgetProvider actual constructor()
                 ExistingWorkPolicy.KEEP,
                 alwaysPendingWork
             )
-
-            return
         }
     }
 
