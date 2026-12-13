@@ -2,6 +2,7 @@ package fr.berliat.hskwidget.core
 
 import fr.berliat.googledrivebackup.GoogleDriveBackup
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 import fr.berliat.hsktextviews.HSKTextSegmenter
@@ -100,7 +101,12 @@ object HSKAppServices : AppServices() {
         register("HSKSegmenter", HSKAppServicesPriority.FullApp) {
             val segmenter = Utils.getHSKSegmenter()
 
+            // Defer the Jieba dictionary preload: the ~20 MB dictionary load
+            // runs on IO right at startup and competes with the initial search
+            // query, delaying TTFS. The reader handles the not-ready state
+            // gracefully (loading view + snackbar), so the delay is invisible.
             get<CoroutineScope>("appScope").launch(AppDispatchers.IO) {
+                delay(5000L)
                 segmenter.preload()
             }
 
