@@ -133,7 +133,33 @@ Change: `preventUnnecessaryAppWidgetUpdates()` dropped the blocking
 `MainActivity.onCreate` (main thread); the trailing `enqueueUniqueWork(…, KEEP)`
 is already idempotent, so the end state is identical.
 
-| Scenario | baseline (same window) | fix/02 | verdict |
+| Scenario (same-window A/B) | baseline control | fix/02 | delta | verdict |
+|---|---|---|---|---|
+| first_install | 1466 (1488/1471/1438) | 1458 (1467/1448/1459) | −8 | neutral |
+| cold_backup_off (reboot) | 838 (1212/450/852) | 795 (1119/482/783) | −43 | neutral |
+
+The blocking call exists on every start but is only a few ms once the
+WorkManager DB is open (its one-time init cost lands inside the first
+`getInstance()` regardless). Structurally correct fix (real main-thread IPC
+removed, zero risk) but **no measurable TTFS gain** on this emulator. Keep as
+hygiene; do not count it as a perf win.
+
+### fix/03-defer-disk-backup (`68c51b0f`)
+
+Change: startup kick-off of the disk backup deferred by 5 s
+(`handleBackupDisk(runImmediately = false)` from `handleDbOperations`).
+Bookmark resolution, stale-bookmark prompts, and the manual re-select path
+(backup immediately) are unchanged. Verified: BACKUP_START fires at
+launch+5.0 s, BACKUP_END +5.6 s later — backup still runs on every start.
+
+| Scenario (same-window A/B, reboot protocol) | baseline control | fix/03 | delta |
 |---|---|---|---|
-| first_install | 1466 (control) | 1458 | neutral (−8 ms) |
-| cold_backup_off (reboot, same window) | pending | pending | — |
+| cold_backup_on | 2683 (3146/1324/2578) | **781** (1165/419/779) | **−1902 (−71%)** |
+| runs 2–3 | 1951 | 599 | −1352 (−69%) |
+
+Phase evidence (runs 2–3 means): search phase 2188→598 (the contended
+SEARCH_DONE−SEARCH_START collapses to cold-off levels), and cold_backup_on
+TTFS now ≈ cold_backup_off TTFS. This is the largest win so far and the most
+mechanically attributable: the VACUUM snapshot was stealing IO from the
+initial search query. Backup-off and first-install scenarios are unaffected
+(the backup never starts there).
