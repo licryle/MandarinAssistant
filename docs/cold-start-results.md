@@ -87,3 +87,53 @@ writing 196 MB to /data, not just by inflate. The extra TTFS gain comes from
 the search/compose phases — plausibly because the just-written 196 MB DB file
 is warmer in page cache, but with n=3 it could be variance; treat −450 ms as
 the honest end-to-end figure and ~−170 ms as the firmly attributable part.
+
+cold_backup_off under the reboot protocol: mean 1015 → 755 (1060/504/700),
+but the warmest run is identical (512 → 504) and provisioned start never
+touches the asset. No regression, within noise. Trade-off to weigh: APK size
+142 → 266 MB (+124 MB download for users, slower install).
+
+## Environment drift (discovered during fix/02)
+
+While measuring fix/02 `first_install` (1458 mean) it came out *faster* than
+fix/01 (1582) and far faster than the old baseline (2032) — an impossibility
+given fix/02 doesn't touch the asset path. Control experiment: baseline APK
+rebuilt and `first_install` re-measured back-to-back with the fix batches, in
+the same window:
+
+| Batch (same window, back-to-back) | first_install runs | mean | copy phase | search phase |
+|---|---|---|---|---|
+| baseline control | 1488 / 1471 / 1438 | **1466** | 1030 | 125 |
+| fix/01 control (uncompressed DB) | 1406 / 1497 / 1425 | **1443** | 997 | 131 |
+| fix/02 (widget non-blocking) | 1467 / 1448 / 1459 | **1458** | — | — |
+
+Findings:
+
+1. **Cross-session comparisons are invalid.** Baseline `first_install` dropped
+   2032 → 1466 (−566 ms) purely from environment drift — the host emulator
+   process warms up over time (host-side disk-image/JIT caches), and every
+   later batch reads faster regardless of the build. The earlier apparent
+   fix/01 win (−450) was this drift, not the packaging change.
+2. **Under same-window conditions fix/01 is neutral** for `first_install`
+   (1443 vs 1466, −23 ms = noise). The copy phase is ~1000 ms either way on a
+   warm host: with a warm inflate path, deflated storage costs almost nothing,
+   so storing the DB uncompressed buys ~0 ms and costs +124 MB APK.
+   → **fix/01 recommended for revert** unless the download-size trade-off is
+   explicitly wanted. (On a cold host it measured −450; that state is not
+   reproducible on demand here.)
+3. Protocol change going forward: every fix batch is preceded (or followed
+   immediately) by a baseline batch in the **same window**, with the reboot
+   protocol for provisioned scenarios. Baseline numbers are re-anchored per
+   comparison, not taken from the historical table.
+
+### fix/02-widget-nonblocking (`c24b57da`)
+
+Change: `preventUnnecessaryAppWidgetUpdates()` dropped the blocking
+`getWorkInfosByTag("always_pending_work").get()` pre-check from
+`MainActivity.onCreate` (main thread); the trailing `enqueueUniqueWork(…, KEEP)`
+is already idempotent, so the end state is identical.
+
+| Scenario | baseline (same window) | fix/02 | verdict |
+|---|---|---|---|
+| first_install | 1466 (control) | 1458 | neutral (−8 ms) |
+| cold_backup_off (reboot, same window) | pending | pending | — |
