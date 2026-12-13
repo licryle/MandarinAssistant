@@ -37,6 +37,25 @@
             android:name="google_analytics_default_allow_ad_personalization_signals"
             android:value="false" />
 
+        <!-- fix/05: lazy startup initializers.
+             WorkManager is initialized eagerly by androidx.startup before any
+             Activity runs (~10 ms of main-thread work on every process start).
+             Removing its initializer makes WorkManager lazily initialize on the
+             first getInstance() call instead — same default configuration
+             (no Configuration.Provider in this app), same end state, just later
+             and off the main thread (first calls happen in widget IO
+             coroutines / background launch work). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <receiver
             android:name="fr.berliat.hskwidget.ui.widget.FlashcardWidgetProvider"
             android:exported="true">

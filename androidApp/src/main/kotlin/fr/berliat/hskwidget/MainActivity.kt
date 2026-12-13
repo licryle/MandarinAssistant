@@ -27,6 +27,7 @@ import fr.berliat.hskwidget.ui.widget.FlashcardWidgetProvider
 
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -52,7 +53,15 @@ class MainActivity : AppCompatActivity() {
                 "processStartUptimeMs=${Process.getStartUptimeMillis()}"
         )
         enableEdgeToEdge()
-        FlashcardWidgetProvider.preventUnnecessaryAppWidgetUpdates(applicationContext)
+        // fix/05: run the WorkManager dummy-work workaround off the main
+        // thread. With WorkManagerInitializer removed from androidx.startup
+        // (see AndroidManifest.xml), the first getInstance() here would
+        // lazily initialize WorkManager on the main thread; on IO it stays
+        // off the critical path. The call is idempotent (queue check + KEEP
+        // policy), so enqueueing it a few ms later is safe.
+        lifecycleScope.launch(Dispatchers.IO) {
+            FlashcardWidgetProvider.preventUnnecessaryAppWidgetUpdates(applicationContext)
+        }
 
         // App context first: everything downstream takes applicationContext,
         // never the Activity (no static Activity reference).
