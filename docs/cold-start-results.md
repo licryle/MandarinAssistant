@@ -194,3 +194,48 @@ tighter (sd 40 vs 113 ms on cold_off). **Verdict: keep — real win, zero risk.*
 Note: standalone cold_on here still has the backup running at launch (fix/03 is
 a separate branch); once both are integrated the two deferrals stack (backup and
 segmenter both kick off at +5 s — worth re-checking contention at integration).
+
+### fix/05-lazy-startup-initializers (`6c49dfc4` + crash fix `d0a44d96`)
+
+Change: WorkManager's eager `InitializationProvider` (androidx.startup) is removed
+from the manifest; a new `HskWidgetApplication : Application(), Configuration.Provider`
+enables WorkManager 2.12 on-demand init (`workManagerConfiguration`), so WM
+initializes on first use instead of at process start. The first caller in practice
+is MainActivity's IO coroutine (`preventUnnecessaryAppWidgetUpdates`, also moved
+off the main thread). `work-runtime-ktx` added to `androidApp`.
+
+Development crash (resolved): the first commit removed the initializer without a
+`Configuration.Provider`, so `WorkManager.getInstance()` threw `IllegalStateException`
+→ FATAL ~4 s post-launch. Fixed in `d0a44d96`. Verified: idle check shows no FATAL,
+TTFS markers fire, and `dumpsys jobscheduler` shows the `DummyWorker` job enqueued
+with ~5000-day minimum latency (same end state as baseline).
+
+Scope notes: Firebase (~55 ms) is unsafe to defer (auth/listeners needed at
+startup); MLKit, ProcessLifecycleOwner, CameraX, FileKit and ProfileInstaller are
+kept; `EmojiCompatInitializer` must NOT be removed. WorkManager was the only
+safely deferrable initializer, and its eager init measures only ~11 ms.
+
+Same-window A/B (provisioned scenarios: reboot protocol, baseline batch first;
+B1 excluded as post-reboot outlier, F1–F3 kept because no reboot precedes them):
+
+| Scenario | baseline | fix/05 | delta |
+|---|---|---|---|
+| first_install (fresh install, backup off) | 1475 (1508/1480/1437) | 1430 (1433/1428/1428) | −45 (neutral) |
+| cold_backup_off (2 windows, fair runs) | 547 (433/486/450/818) | 549 (684/466/674/370) | neutral (mixed windows) |
+| cold_backup_on (2 windows, fair runs) | 1590 (1069/2471/1097/1723) | 747 (816/717/698/839/715/695) | **−843 (−53%)** |
+
+Fairness evidence for cold_on: BACKUP_START fires at ~+175 ms in every cold_on run
+for both builds, and the backup file written is byte-identical in size (151 552
+bytes) — identical backup work, so the comparison is fair. The TTFS gap sits in
+the search phase: baseline search 600–2800 ms vs fix ~300–500 ms.
+
+Mechanism caveat: eager WM init itself is only ~11 ms, yet cold_on improves ~850 ms.
+Most plausible explanation: the eager `enqueueUniqueWork` at onCreate writes to
+WorkManager's database while the disk backup is doing IO-heavy VACUUM/snapshot work,
+stalling the enqueue and delaying the first search; lazy init moves that write to
+the first IO call. The win is reproducible across two independent windows (fix
+tightly clustered 695–839 ms; baseline never below 1069 ms), so it is systematic
+rather than noise — but the exact mechanism is not proven.
+
+**Verdict: keep.** cold_on −53% is the largest reproducible provisioned win so
+far; cold_off and first_install are neutral; cost is one small Application class.
