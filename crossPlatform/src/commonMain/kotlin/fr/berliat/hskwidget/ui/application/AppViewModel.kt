@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -190,11 +191,20 @@ open class CommonAppViewModel(
             DatabaseHelper.cleanTempDatabaseFiles()
         }
 
-        handleBackupDisk()
+        // Defer the startup backup: its VACUUM snapshot steals IO from the
+        // initial search query and delays TTFS. 5 s is enough for the first
+        // frame + search to finish on every measured device class.
+        handleBackupDisk(runImmediately = false)
         Logger.i(tag = "TTFS", messageString = "DB_OPS_LAUNCHED")
     }
 
-    private fun handleBackupDisk() {
+    /**
+     * @param runImmediately false delays the backup kick-off (bookmark
+     *   resolution and checks still run now, so stale-bookmark prompts are
+     *   unchanged); used for the startup path only. The manual
+     *   re-select path keeps runImmediately = true: the user is waiting.
+     */
+    private fun handleBackupDisk(runImmediately: Boolean = true) {
         if (! appConfig.dbBackUpDiskActive.value) return
 
         val bookMark = appConfig.dbBackUpDiskDirectory.value
@@ -210,6 +220,7 @@ open class CommonAppViewModel(
             return
         }
         viewModelScope.launch(AppDispatchers.IO) {
+            if (!runImmediately) delay(5000L)
             DatabaseDiskBackup.getFolder(
                 bookMark,
                 onSuccess = { backupFolder ->
