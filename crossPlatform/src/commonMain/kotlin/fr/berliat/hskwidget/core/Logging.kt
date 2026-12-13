@@ -127,6 +127,31 @@ object Logging {
     fun logCrashalytics(e: Throwable) =
         ExpectedLogging.logCrashalytics(e)
 
+    /** Non-fatal widget failure: log to kermit, Crashlytics and analytics.
+     *  Logging must never abort the widget operation that failed. */
+    fun logWidgetFailure(
+        tag: String,
+        operation: String,
+        eventId: String,
+        widgetId: Int,
+        outcome: String,
+        throwable: Throwable
+    ) {
+        Logger.e(
+            tag = tag,
+            messageString = "$operation failed for widget $widgetId, $outcome",
+            throwable = throwable
+        )
+        try { logCrashalytics(throwable) } catch (_: Exception) {}
+        try {
+            logAnalyticsError(
+                tag,
+                eventId,
+                "WIDGET_ID=$widgetId ${(throwable.message?.take(100) ?: throwable::class.simpleName).orEmpty()}"
+            )
+        } catch (_: Exception) {}
+    }
+
     /**
      * Resolved dictionary language code for analytics.
      *

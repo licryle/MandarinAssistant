@@ -1,6 +1,6 @@
 [versions]
-app-versionCode = "76"
-app-versionName = "5.3.1"
+app-versionCode = "77"
+app-versionName = "5.3.2"
 ankiAndroid = "api-v1.1.0"
 appcompat = "1.8.0"
 camerak = "1.2"

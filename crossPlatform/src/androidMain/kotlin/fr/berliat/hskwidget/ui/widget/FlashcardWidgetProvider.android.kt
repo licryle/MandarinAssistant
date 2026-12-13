@@ -69,11 +69,20 @@ actual class FlashcardWidgetProvider actual constructor()
             try {
                 getWidgetController(widgetId).updateWord()
             } catch (e: Exception) {
-                Logger.e(tag = TAG, messageString = "safeUpdateWord failed for widget $widgetId, skipping reload", throwable = e)
-                try { Logging.logCrashalytics(e) } catch (_: Exception) {}
-                try {
-                    Logging.logAnalyticsError(TAG, "WidgetReloadSkipped", "WIDGET_ID=$widgetId ${(e.message?.take(100) ?: e::class.simpleName).orEmpty()}")
-                } catch (_: Exception) {}
+                Logging.logWidgetFailure(TAG, "safeUpdateWord", "WidgetReloadSkipped", widgetId, "skipping reload", e)
+            }
+        }
+
+        /** A redraw (e.g. after a resize) must be as isolated as a reload: a stale
+         *  widget id, missing initialization or a transient I/O failure only skips
+         *  that one widget. [context] is needed because a resize can be the first
+         *  callback after a cold start, before contextProvider is available. */
+        private suspend fun safeRedraw(widgetId: Int, context: Context) {
+            try {
+                if (!isInitialized) init { context }
+                getWidgetController(widgetId).redraw()
+            } catch (e: Exception) {
+                Logging.logWidgetFailure(TAG, "safeRedraw", "WidgetRedrawSkipped", widgetId, "skipping redraw", e)
             }
         }
 
@@ -172,12 +181,10 @@ actual class FlashcardWidgetProvider actual constructor()
         val context = contextProvider.invoke()
         val widgetIds = Companion.getWidgetIds()
         scope.launch(AppDispatchers.IO) {
-            if (!isInitialized) init { context }
-
             for (appWidgetId in widgetIds) {
                 // Switch to the IO dispatcher to perform background work
                 withContext(Dispatchers.IO) {
-                    getWidgetController(appWidgetId).redraw()
+                    safeRedraw(appWidgetId, context)
                 }
             }
         }
@@ -342,9 +349,9 @@ actual class FlashcardWidgetProvider actual constructor()
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         Logging.logAnalyticsWidgetAction(Logging.ANALYTICS_EVENTS.WIGDET_RESIZE, appWidgetId)
 
-        context?.let {
+        context?.let { ctx ->
             scope.launch(AppDispatchers.IO) {
-                getWidgetController(appWidgetId).redraw()
+                safeRedraw(appWidgetId, ctx)
             }
         }
     }

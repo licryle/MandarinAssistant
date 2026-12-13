@@ -44,7 +44,51 @@ open class CommonWidgetController(
         Utils.playWordInBackground(simplified.value)
     }
 
-    suspend fun redraw() = redrawWidget(currentWord)
+    suspend fun redraw() {
+        val cachedWord = currentWord
+        if (cachedWord != null) {
+            redrawWidget(cachedWord)
+            return
+        }
+
+        // A widget controller can be created in a fresh process, where currentWord
+        // is not populated yet. The simplified form is persisted, so restore the
+        // full word from the database before deciding the widget is unconfigured.
+        val storedSimplified = simplified.value
+        if (storedSimplified.isNotEmpty()) {
+            val restored = try {
+                annotatedWordDAO.getFromSimplified(storedSimplified)
+            } catch (e: Exception) {
+                Logger.e(tag = TAG, messageString = "redraw: could not restore cached word for widget $widgetId", throwable = e)
+                null
+            }
+            if (restored != null) {
+                Logger.i(tag = TAG, messageString = "redraw: restored cached word for widget $widgetId: $restored")
+                currentWord = restored
+                redrawWidget(restored)
+                return
+            }
+        }
+
+        // Only an unconfigured widget (no lists at all) should show the empty layout.
+        val isConfigured = try {
+            getAllowedLists().isNotEmpty()
+        } catch (e: Exception) {
+            Logger.e(tag = TAG, messageString = "redraw: could not check lists for widget $widgetId", throwable = e)
+            false
+        }
+        if (!isConfigured) {
+            Logger.w(tag = TAG, messageString = "redraw: no word and no configured lists for widget $widgetId")
+            redrawWidget(null)
+            return
+        }
+
+        // The widget is configured but its word can't be resolved (e.g. deleted
+        // from the DB, or a restored list with no entries). Refresh instead of
+        // replacing a valid widget with the "not configured" layout.
+        Logger.w(tag = TAG, messageString = "redraw: configured widget $widgetId has no usable word, refreshing")
+        updateWord()
+    }
 
     suspend fun updateWord() = withContext(AppDispatchers.IO) {
         try {
@@ -59,10 +103,18 @@ open class CommonWidgetController(
                     arrayOf(simplified.value)
                 )
 
+            if (newWord == null) {
+                // Lists exist but no eligible word was found (empty list, or only the
+                // current word). Keep the cached word instead of wiping it and
+                // drawing the "not configured" layout.
+                Logger.w(tag = TAG, messageString = "updateWord: no word available for widget $widgetId, keeping cached word")
+                return@withContext
+            }
+
             Logger.i(tag = TAG, messageString = "getNewWord: Got a new word, maybe: $newWord")
 
             // Persist it in preferences for cross-App convenience
-            widgetStore.currentWord.value = newWord?.simplified ?: ""
+            widgetStore.currentWord.value = newWord.simplified
             currentWord = newWord
             redrawWidget(newWord)
         } catch (e: Exception) {
