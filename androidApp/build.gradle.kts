@@ -62,6 +62,10 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    // fix/05: HskWidgetApplication implements Configuration.Provider for
+    // on-demand WorkManager initialization. Same artifact crossPlatform
+    // already bundles, so no APK size change.
+    implementation(libs.androidx.work.runtime.ktx)
     
     implementation(platform(libs.firebase.bom))
 }

@@ -55,10 +55,12 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         // fix/05: run the WorkManager dummy-work workaround off the main
         // thread. With WorkManagerInitializer removed from androidx.startup
-        // (see AndroidManifest.xml), the first getInstance() here would
-        // lazily initialize WorkManager on the main thread; on IO it stays
-        // off the critical path. The call is idempotent (queue check + KEEP
-        // policy), so enqueueing it a few ms later is safe.
+        // (see AndroidManifest.xml) and HskWidgetApplication implementing
+        // Configuration.Provider, the first getInstance() initializes
+        // WorkManager on demand on the calling thread; dispatched to IO, the
+        // init plus query/enqueue all stay off the critical path. The call is
+        // idempotent (queue check + KEEP policy), so enqueueing it a few ms
+        // later is safe.
         lifecycleScope.launch(Dispatchers.IO) {
             FlashcardWidgetProvider.preventUnnecessaryAppWidgetUpdates(applicationContext)
         }
