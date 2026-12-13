@@ -163,3 +163,34 @@ TTFS now ≈ cold_backup_off TTFS. This is the largest win so far and the most
 mechanically attributable: the VACUUM snapshot was stealing IO from the
 initial search query. Backup-off and first-install scenarios are unaffected
 (the backup never starts there).
+
+### fix/04-defer-segmenter-preload (`4be50152`)
+
+Change: the Jieba dictionary preload (registered at FullApp priority, runs on
+IO at startup) is deferred by 5 s — `delay(5000L)` before `segmenter.preload()`
+in the `HSKSegmenter` factory. Evidence it matters: `Loading JiebaSegmenter`
+starts at process+~200 ms and takes ~2.2 s, i.e. it overlaps the entire measured
+window in the baseline. Only the Reader screen consumes the segmenter, and it
+already handles the not-ready state (loading view + "word spacing processing"
+snackbar), so the deferral is behavior-safe; `segment()` returns null until
+ready. Verified: with the fix, LIST_DISPLAYED at +290 ms and the dictionary
+load starts at +5.0 s.
+
+Same-window A/B (first_install alternating runs B/F/B/F/B/F; provisioned
+scenarios reboot protocol, baseline batch first so drift biases against the fix):
+
+| Scenario | baseline control | fix/04 | delta |
+|---|---|---|---|
+| first_install | 1441 (1442/1440/1441) | 1428 (1410/1489/1386) | −13 (neutral) |
+| cold_backup_off (runs 2–6) | 575 (510/760/633/458/512) | 479 (475/542/422/473/481) | **−96 (−17%)** |
+| cold_backup_on | 1711 (2527/1078/1529) | 1340 (2068/813/1138) | **−371 (−22%)** |
+
+Phase evidence: search phase (SEARCH_DONE−SEARCH_START) cold_off 147→70 ms
+(−55%), cold_on runs 2–3 868→528 (−340 ms). The win is largest on cold_backup_on
+because there the dictionary load competes with *both* the search and the backup
+VACUUM for IO; removing it frees the most. first_install is search-bound on a
+different path (~1.4 s scan), so neutral there. fix/04 variance is also much
+tighter (sd 40 vs 113 ms on cold_off). **Verdict: keep — real win, zero risk.**
+Note: standalone cold_on here still has the backup running at launch (fix/03 is
+a separate branch); once both are integrated the two deferrals stack (backup and
+segmenter both kick off at +5 s — worth re-checking contention at integration).
