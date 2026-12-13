@@ -239,3 +239,72 @@ rather than noise — but the exact mechanism is not proven.
 
 **Verdict: keep.** cold_on −53% is the largest reproducible provisioned win so
 far; cold_off and first_install are neutral; cost is one small Application class.
+---
+
+## fix/06 — empty-search popularity index + fast path (`fix/06-empty-search-index` @ 0ebc6571)
+
+**Approach.** Empirically, adding Room indexes alone does NOT change the compound
+`UNION ALL` empty-search plan (still `SCAN` + `USE TEMP B-TREE FOR ORDER BY`), so the
+index-only idea was abandoned. The shipped fix has two parts:
+
+1. **Schema (fix/06):** `DATABASE_VERSION` 3→4, `@Index(["popularity"])` on
+   `ChineseWord`, `MIGRATION_3_4`, schema `4.json` (identityHash
+   `b3a353527675fa6d20eb5dfaeb1b2268`), asset DB patched in place (user_version=4,
+   index present, 123 198 rows). The index is **pre-built into the asset**, so the
+   device pays no index-build cost (verified on a DB copy: 56.8 ms one-time if built).
+2. **Runtime fast path:** `getEmptySearchRows` is now a dispatcher. When
+   `!hasAnnotation && atExam == null && !hasAnnotations()` (cheap `SELECT EXISTS`), it
+   runs `getEmptySearchRowsByPopularity`:
+   `ORDER BY w.popularity DESC LIMIT :pageSize OFFSET …` over
+   `index_chinese_word_popularity`, mirroring the `select_right_join` columns with NULL
+   literals + `1 AS is_first_seen_null`. Otherwise the original UNION query
+   (`getEmptySearchRowsUnion`) runs unchanged.
+
+**On-device plan verification (DB copy):** fast-path query uses
+`SCAN w USING INDEX index_chinese_word_popularity`, ~0.2 ms/page vs ~52.6 ms/page for
+the UNION query (~250×); pages 0–9 row-identical to the UNION path; top-300 popularity
+values all distinct (no boundary ties → paging is stable).
+
+**Backup ON (cold_on) same-window A/B.** Backup enabled via the SAF picker (Documents
+folder); `BACKUP_START` fires in every cold_on run for both builds (~+175 ms), backup
+file 151 552 bytes → identical backup work, fair comparison.
+
+| run | TTFS (ms) | search (SEARCH_DONE−SEARCH_START) |
+|---|---|---|
+| B1 (post-reboot outlier) | 2587 | 2145 |
+| B2 | 1057 | 641 |
+| B3 | 2362 | — |
+| F1 (incl. one-time migration 3→4) | 886 | 461 |
+| F2 | 689 | 287 |
+| F3 | 677 | 266 |
+| verify | 745 | 323 |
+
+Baseline search 641–2145 ms collapses to fix 266–461 ms. **No distribution overlap**
+(fix max 886 < baseline min 1057). Baseline variance is high because the disk backup's
+IO-heavy VACUUM/snapshot work overlaps the search window and contends with the UNION
+scan; the fast path sidesteps that contention.
+
+**Backup OFF (cold_off) same-window A/B** (`pm clear` reset, no backup, isolates the
+search fast path):
+
+| run | TTFS (ms) | search |
+|---|---|---|
+| B1 (post-provision outlier) | 1308 | 852 |
+| B2 | 562 | 146 |
+| B3 | 1149 | 717 |
+| F1 (incl. migration) | 521 | 137 |
+| F2 | 469 | 56 |
+| F3 | 450 | **16** |
+
+Fast path collapses search to **16–56 ms** (vs baseline 146–717 ms). Both scenarios show
+no distribution overlap. Migration `MIGRATION_3_4` ran cleanly on the first fix run
+(device DB 3→4); **no FATAL crashes, no Room/migration errors** across all runs.
+
+**Verdict: keep.** The empty-search fast path is a real, reproducible win in both
+provisioned scenarios (cold_on baseline never below 1057 ms vs fix ≤886 ms; cold_off
+search 717→16 ms). Cost is one small DAO dispatcher + `hasAnnotations()` EXISTS check,
+plus the popularity index pre-built into the asset (no device build cost) and a
+schema bump 3→4 with a no-op-safe migration. fix/06 is built on measure only (no
+fix/01–05 code), so this is a clean A/B isolating fix/06. Note fix/06 reaches
+~677–886 ms cold_on without fix/05's WorkManager deferral, comparable to fix/05's
+~747 ms — the search win compensates for the missing WM win in this build.
