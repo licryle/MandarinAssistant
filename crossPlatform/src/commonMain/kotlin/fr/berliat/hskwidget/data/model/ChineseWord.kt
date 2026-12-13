@@ -3,6 +3,7 @@ package fr.berliat.hskwidget.data.model
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Ignore
+import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
 import fr.berliat.hskwidget.data.type.HSK_Level
@@ -14,7 +15,7 @@ import kotlinx.serialization.Serializable
 class WordMissingSimplifiedException(message: String = "Word must have a non null or empty simplified") : Exception(message)
 
 @Serializable
-@Entity(tableName = "chinese_word")
+@Entity(tableName = "chinese_word", indices = [Index(value = ["popularity"])])
 data class ChineseWord(
     // @Todo: lots of fields should be not-null. After hours of research, I can't get past compilation errors. So someday...
     @PrimaryKey val simplified: String,

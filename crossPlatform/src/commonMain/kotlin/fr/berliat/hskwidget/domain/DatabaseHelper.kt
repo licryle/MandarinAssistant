@@ -324,13 +324,26 @@ class DatabaseHelper private constructor() {
             }
         }
 
+        /**
+         * Adds the popularity index on `chinese_word`.  It lets the empty-search fast path
+         * (see [fr.berliat.hskwidget.data.dao.AnnotatedChineseWordDAO]) serve the default word
+         * list through an ordered index scan instead of a full table scan + temp B-tree sort.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_chinese_word_popularity` ON `chinese_word` (`popularity`)"
+                )
+            }
+        }
+
         private fun buildDatabase(databaseBuilder: DatabaseBuilderWithPath): ChineseWordsDatabase {
             val sqlDriver = BundledSQLiteDriver()
             Logger.d(tag=TAG, messageString = "buildDatabase entering - ${databaseBuilder.file}")
             val finalBuilder = databaseBuilder.builder
                 .setDriver(sqlDriver)
                 .setQueryCoroutineContext(AppDispatchers.IO)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
             val db = finalBuilder.build()
             db._databaseFile = databaseBuilder.file

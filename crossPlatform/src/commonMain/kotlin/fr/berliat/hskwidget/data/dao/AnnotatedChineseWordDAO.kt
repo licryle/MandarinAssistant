@@ -66,7 +66,37 @@ interface AnnotatedChineseWordDAO {
             "ORDER BY is_first_seen_null, first_seen DESC, popularity DESC " +
             "LIMIT :pageSize OFFSET (:page * :pageSize)")
     @RewriteQueriesToDropUnusedColumns
-    suspend fun getEmptySearchRows(hasAnnotation: Boolean, atExam: Boolean? = null, page: Int = 0, pageSize: Int = 30): List<AnnotatedChineseWord>
+    suspend fun getEmptySearchRowsUnion(hasAnnotation: Boolean, atExam: Boolean?, page: Int, pageSize: Int): List<AnnotatedChineseWord>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM chinese_word_annotation)")
+    suspend fun hasAnnotations(): Boolean
+
+    /**
+     * Fast path for the empty search when there are no user annotations: the UNION query then
+     * degenerates to "all words, ordered by popularity DESC" (every row ties on the first two
+     * ORDER BY keys), which the popularity index serves as an ordered scan that stops at LIMIT
+     * instead of scanning and sorting the whole table.
+     */
+    @Query("SELECT NULL AS a_simplified, w.simplified, " +
+            " NULL AS a_pinyins, NULL AS notes, NULL AS class_type, NULL AS class_level, NULL AS themes, " +
+            " NULL AS first_seen, NULL AS is_exam, NULL AS a_searchable_text, " +
+            " w.traditional, w.hsk_level, w.pinyins, w.popularity, " +
+            " w.modality, w.examples, w.type, w.synonyms, w.antonym, w.collocations, w.searchable_text, " +
+            " 1 AS is_first_seen_null " +
+            " FROM chinese_word AS w " +
+            " ORDER BY w.popularity DESC " +
+            " LIMIT :pageSize OFFSET (:page * :pageSize)")
+    @RewriteQueriesToDropUnusedColumns
+    suspend fun getEmptySearchRowsByPopularity(page: Int, pageSize: Int): List<AnnotatedChineseWord>
+
+    suspend fun getEmptySearchRows(hasAnnotation: Boolean, atExam: Boolean? = null, page: Int = 0, pageSize: Int = 30): List<AnnotatedChineseWord> {
+        // Any annotation (or exam filter) changes the ordering rules, so only the
+        // annotation-free case can use the popularity-index fast path.
+        if (!hasAnnotation && atExam == null && !hasAnnotations()) {
+            return getEmptySearchRowsByPopularity(page, pageSize)
+        }
+        return getEmptySearchRowsUnion(hasAnnotation, atExam, page, pageSize)
+    }
 
     @Query("SELECT * FROM (" +
             "  $select_left_join WHERE (" +

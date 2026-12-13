@@ -61,7 +61,7 @@ import io.github.vinceglb.filekit.path
 @ConstructedBy(ChineseWordsDatabaseConstructor::class)
 abstract class ChineseWordsDatabase: RoomDatabase() {
     companion object {
-        const val DATABASE_VERSION = 3
+        const val DATABASE_VERSION = 4
         private const val TAG = "ChineseWordsDatabase"
     }
     abstract fun annotatedChineseWordDAO(): AnnotatedChineseWordDAO
