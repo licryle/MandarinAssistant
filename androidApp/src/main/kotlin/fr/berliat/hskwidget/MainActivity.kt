@@ -3,6 +3,9 @@ package fr.berliat.hskwidget
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -41,6 +44,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Cold-start measurement anchor (logs only, no behavior change).
+        // TTFS t0 = wall time of this line - (activityUptime - processStartUptime).
+        Log.i(
+            "TTFS",
+            "ANCHOR activityUptimeMs=${SystemClock.uptimeMillis()} " +
+                "processStartUptimeMs=${Process.getStartUptimeMillis()}"
+        )
         enableEdgeToEdge()
         FlashcardWidgetProvider.preventUnnecessaryAppWidgetUpdates(applicationContext)
 

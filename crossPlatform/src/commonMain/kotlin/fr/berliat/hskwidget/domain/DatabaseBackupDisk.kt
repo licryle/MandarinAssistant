@@ -1,5 +1,7 @@
 package fr.berliat.hskwidget.domain
 
+import co.touchlab.kermit.Logger
+
 import fr.berliat.hskwidget.core.AppDispatchers
 import fr.berliat.hskwidget.core.Logging
 import fr.berliat.hskwidget.core.YYMMDDHHMMSS
@@ -67,6 +69,7 @@ object DatabaseDiskBackup {
         onFail: (Throwable) -> Unit
     ) = withContext(AppDispatchers.IO){
         try {
+            Logger.i(tag = "TTFS", messageString = "BACKUP_START")
             val snapshot = DatabaseHelper.getInstance().snapshotLiveUserDataToFile()
             val timestamp = Clock.System.now()
             val filename = "${timestamp.YYMMDDHHMMSS()}_${DatabaseHelper.DATABASE_FILENAME}".toSafeFileName()
@@ -74,6 +77,7 @@ object DatabaseDiskBackup {
             val backupFile = PlatformFile.fromBookmarkData(destinationFolder) / filename
             snapshot!!.atomicMove(backupFile)
 
+            Logger.i(tag = "TTFS", messageString = "BACKUP_END")
             withContext(Dispatchers.Main) {
                 onSuccess()
             }

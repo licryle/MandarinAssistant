@@ -78,6 +78,7 @@ open class CommonAppViewModel(
         if (initialized) return
         initialized = true
 
+        Logger.i(tag = "TTFS", messageString = "VIEWMODEL_INIT")
         onInit()
         Logging.setupFileLogging()
         HSKAppServices.init(HSKAppServicesPriority.PartialApp)
@@ -115,9 +116,11 @@ open class CommonAppViewModel(
     private fun readyUp() {
         _appConfig = HSKAppServices.appPreferences
         _isReady.value = true
+        Logger.i(tag = "TTFS", messageString = "IS_READY")
     }
 
     protected open suspend fun finishInitialization() {
+        Logger.i(tag = "TTFS", messageString = "FULL_INIT_START")
         HSKAppServices.init(HSKAppServicesPriority.FullApp)
 
         handleDbOperations()
@@ -125,6 +128,7 @@ open class CommonAppViewModel(
         if (didUpdateApp()) handleAppUpdate()
 
         executePendingActions()
+        Logger.i(tag = "TTFS", messageString = "FULL_INIT_DONE")
     }
 
     protected open suspend fun executePendingActions() {
@@ -187,6 +191,7 @@ open class CommonAppViewModel(
         }
 
         handleBackupDisk()
+        Logger.i(tag = "TTFS", messageString = "DB_OPS_LAUNCHED")
     }
 
     private fun handleBackupDisk() {

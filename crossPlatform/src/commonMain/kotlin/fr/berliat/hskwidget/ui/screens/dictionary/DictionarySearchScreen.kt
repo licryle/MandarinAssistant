@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+import co.touchlab.kermit.Logger
+
 import fr.berliat.hskwidget.core.IntentSources
 import fr.berliat.hskwidget.core.HSKAppServices
 import fr.berliat.hskwidget.data.model.ChineseWord
@@ -80,6 +82,21 @@ fun DictionarySearchScreen(
 
     val listState = rememberLazyListState()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+
+    // TTFS end marker (logs only): fires once per process, on the first frame
+    // where the word list is actually displayed (post-composition, post-load).
+    val loggedListDisplayed = remember { mutableStateOf(false) }
+    LaunchedEffect(results.size, isLoading, updateProgress) {
+        if (!loggedListDisplayed.value &&
+            !isLoading && updateProgress == null && results.isNotEmpty()
+        ) {
+            loggedListDisplayed.value = true
+            Logger.i(
+                tag = "TTFS",
+                messageString = "LIST_DISPLAYED results=${results.size}"
+            )
+        }
+    }
 
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) {

@@ -108,6 +108,11 @@ class DictionarySearchViewModel(private val prefsStore: AppPreferencesStore = HS
         currentPage = 0
         _searchedQuery.value = null
 
+        Logger.i(
+            tag = "TTFS",
+            messageString = "SEARCH_START queryLen=${querySnapshot.length} source=$source"
+        )
+
         currentSearchJob = CoroutineScope(AppDispatchers.IO).launch {
             _isLoading.value = true
 
@@ -142,6 +147,11 @@ class DictionarySearchViewModel(private val prefsStore: AppPreferencesStore = HS
                 _wordExists.value = wordExists
                 _searchedQuery.value = querySnapshot
                 _isLoading.value = false
+
+                Logger.i(
+                    tag = "TTFS",
+                    messageString = "SEARCH_DONE results=${results.size} queryLen=${querySnapshot.length}"
+                )
 
                 Logging.logAnalyticsEvent(
                     Logging.ANALYTICS_EVENTS.DICT_SEARCH,
