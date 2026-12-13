@@ -59,10 +59,10 @@ awk -v run="$RUN_LABEL" '
     } else if (match($0, /(VIEWMODEL_INIT|IS_READY|FULL_INIT_START|FULL_INIT_DONE|DB_OPS_LAUNCHED|BACKUP_START|BACKUP_END|SEARCH_START|SEARCH_DONE|LIST_DISPLAYED)/, m)) {
         marker = m[1]
         if (marker == "LIST_DISPLAYED" && ttfs == "") {
-            ttfs = epoch - proc_start_epoch
+            ttfs = (epoch - proc_start_epoch) * 1000.0
         }
         if (!(marker in first)) {
-            first[marker] = epoch - proc_start_epoch
+            first[marker] = (epoch - proc_start_epoch) * 1000.0
             order[++n] = marker
         }
         extra = substr($0, RSTART + RLENGTH)
