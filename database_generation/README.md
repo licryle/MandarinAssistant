@@ -45,6 +45,24 @@ The `Orchestrator` performs the following steps:
     *   Runs `TABLE` providers (e.g., `0_basedict`) to create primary word entries.
     *   Runs `COLUMN` providers (e.g., `1_HSK`, `2_Popularity`, `3_AiFields1`) to enrich existing entries or populate secondary tables.
 
+## Verification (schema 4 / popularity index)
+
+The Room schema `4.json` declares `index_chinese_word_popularity` on `chinese_word`, and
+`Orchestrator.create_database` emits every index declared in the schema JSON — so a
+generated database always carries the index that the empty-search fast path requires.
+
+A full offline regeneration was verified on 2026-12-14 (`python3 main.py`, no `--update`):
+
+*   123,198 `chinese_word` rows, 492,230 `word_definition` rows, 11,042 `word_list_entry` rows.
+*   Output is identical to the committed `output/Mandarin_Assistant.db` asset: same schema DDL,
+    same `room_master_table` identity hash (`b3a353527675fa6d20eb5dfaeb1b2268`), `user_version` 4,
+    and identical row counts and content hashes for every table.
+
+Note: the CxDICT `*SuperFull.u8` sources are gitignored (`*.u8`) and absent from a fresh
+checkout. They are downloaded from the CxDICT GitHub releases by each language provider's
+`update()` (or `main.py --update`). The AI-fields and collocations cache DBs are committed,
+so generation runs fully offline once the `.u8` sources are in place.
+
 ## Inputs & Providers
 
 Data is managed by modular providers in the `inputs/` directory:
