@@ -5,6 +5,8 @@ import com.huaban.analysis.jieba.JiebaSegmenter
 import fr.berliat.hsktextviews.HSKTextSegmenter
 import fr.berliat.hsktextviews.HSKTextSegmenterListener
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class JiebaHSKTextSegmenter: HSKTextSegmenter {
@@ -12,18 +14,26 @@ class JiebaHSKTextSegmenter: HSKTextSegmenter {
     var segmenter: JiebaSegmenter? = null
         private set
 
+    private val preloadMutex = Mutex()
+
     override suspend fun preload() {
-        var seg: JiebaSegmenter?
+        preloadMutex.withLock {
+            // The startup deferral and an on-demand pull-forward (Reader opened
+            // before the delay expires) can race: load the dictionary only once.
+            if (segmenter != null) return@withLock
 
-        withContext(Dispatchers.IO) {
-            Log.d(TAG, "Loading JiebaSegmenter")
-            seg = JiebaSegmenter()
-            Log.d(TAG, "Finished Loading JiebaSegmenter")
-        }
+            var seg: JiebaSegmenter?
 
-        withContext(Dispatchers.Main) {
-            segmenter = seg
-            listener?.onIsSegmenterReady()
+            withContext(Dispatchers.IO) {
+                Log.d(TAG, "Loading JiebaSegmenter")
+                seg = JiebaSegmenter()
+                Log.d(TAG, "Finished Loading JiebaSegmenter")
+            }
+
+            withContext(Dispatchers.Main) {
+                segmenter = seg
+                listener?.onIsSegmenterReady()
+            }
         }
     }
 

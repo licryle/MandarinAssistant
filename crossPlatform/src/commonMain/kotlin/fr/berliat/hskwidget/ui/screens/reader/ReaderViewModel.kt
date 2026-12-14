@@ -111,6 +111,12 @@ class ReaderViewModel(
 
     init {
         viewModelScope.launch(AppDispatchers.IO) {
+            // The segmenter preload is deferred at startup to protect TTFS, but
+            // the Reader blocks on isReady() from the moment it opens (e.g. a
+            // dictionary-miss query is handed off here). Pull the dictionary
+            // load forward instead of idling until the deferral expires.
+            HSKAppServices.preloadSegmenterNow()
+
             while (!segmenter.isReady()) {
                 println("Still waiting for segmenter to come online")
 

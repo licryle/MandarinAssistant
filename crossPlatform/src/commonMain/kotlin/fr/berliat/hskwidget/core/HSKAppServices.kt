@@ -2,6 +2,7 @@ package fr.berliat.hskwidget.core
 
 import fr.berliat.googledrivebackup.GoogleDriveBackup
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -19,6 +20,7 @@ import fr.berliat.hskwidget.domain.KAnkiDelegator
 import fr.berliat.hskwidget.domain.KAnkiServiceDelegator
 
 import io.github.vinceglb.filekit.div
+import kotlin.concurrent.Volatile
 
 sealed class HSKAppServicesPriority(priority: UInt): AppServices.Priority(priority) {
     constructor(prio : AppServices.Priority) : this(prio.priority)
@@ -65,6 +67,26 @@ object HSKAppServices : AppServices() {
     val HSKSegmenter: HSKTextSegmenter get() = get("HSKSegmenter")
     val gDriveBackup: GoogleDriveBackup get() = get("gDriveBackup")
 
+    @Volatile
+    private var segmenterPreloadJob: Job? = null
+
+    /**
+     * Pull the deferred Jieba dictionary preload forward: cancel the pending
+     * startup delay and start the load immediately.
+     *
+     * The Reader blocks on segmenter.isReady() as soon as it opens (e.g. a
+     * dictionary-miss query is handed off to the Reader), so it can never wait
+     * on the 5s deferral timer. No-op when the dictionary is already loaded.
+     */
+    fun preloadSegmenterNow() {
+        val segmenter = HSKSegmenter
+        if (segmenter.isReady()) return
+        segmenterPreloadJob?.cancel()
+        segmenterPreloadJob = appScope.launch(AppDispatchers.IO) {
+            segmenter.preload()
+        }
+    }
+
     private fun registerMostServices() {
         // Required for Widget -- Minimal Set
         register("snackbar", HSKAppServicesPriority.Widget) { SnackbarManager }
@@ -105,7 +127,9 @@ object HSKAppServices : AppServices() {
             // runs on IO right at startup and competes with the initial search
             // query, delaying TTFS. The reader handles the not-ready state
             // gracefully (loading view + snackbar), so the delay is invisible.
-            get<CoroutineScope>("appScope").launch(AppDispatchers.IO) {
+            // If the Reader opens before the delay expires, preloadSegmenterNow()
+            // pulls the load forward -- the Reader never waits on this timer.
+            segmenterPreloadJob = get<CoroutineScope>("appScope").launch(AppDispatchers.IO) {
                 delay(5000L)
                 segmenter.preload()
             }
