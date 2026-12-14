@@ -308,3 +308,71 @@ schema bump 3→4 with a no-op-safe migration. fix/06 is built on measure only (
 fix/01–05 code), so this is a clean A/B isolating fix/06. Note fix/06 reaches
 ~677–886 ms cold_on without fix/05's WorkManager deferral, comparable to fix/05's
 ~747 ms — the search win compensates for the missing WM win in this build.
+
+## Combined branch (fix/02–06 integrated) — same-window A/B
+
+All fixes except fix/01 (recommended revert: neutral TTFS, +124 MB APK) were
+cherry-picked onto measure @ `9e48f707` → `combined/fixes-02-06` @ `a060b4d0`
+(8 commits: fix/02×1, fix/03×1, fix/04×2, fix/05×2, fix/06×2). Release build signed
+with the throwaway keystore; same protocol and APK pair as the per-fix A/Bs
+(baseline first, same window). Run 1 of each series excluded as outlier.
+
+### cold_backup_on (reboot protocol)
+
+| run | TTFS | search (DONE−START) | BACKUP_START |
+|---|---|---|---|
+| B1 (outlier) | 2789 | 2370 | +166 |
+| B2 | 1038 | 610 | +206 |
+| B3 | 1600 | 1205 | +171 |
+| F1 | 491 | 130 | — |
+| F2 | 477 | 32 | — |
+| F3 | 713 | 51 | — |
+
+Runs 2–3: **1319 → 595 (−55%)**. Structural change: `BACKUP_START` fires in every
+baseline run (+166–206 ms, VACUUM overlapping the search) but **never within the
+measured window for the combined build** — fix/03's 5 s deferral moves the backup
+past TTFS, eliminating the IO contention behind baseline's 610–2370 ms search.
+
+### cold_backup_off (uninstall reset)
+
+| run | TTFS | search |
+|---|---|---|
+| B1 (outlier) | 2423 | 323 |
+| B2 | 708 | 195 |
+| B3 | 1061 | 528 |
+| F1 (incl. migration 3→4) | 649 | 196 |
+| F2 | 426 | 15 |
+| F3 | 425 | 23 |
+
+Runs 2–3: **885 → 426 (−52%)**. Search collapses to 15–23 ms (fix/06 fast path).
+
+Protocol note: this batch initially failed — the cold_on batch left a v4 DB on the
+device and `pm clear` did not reliably remove it, so baseline (v3) crashed opening
+it ("migration from 4 to 3"), and one run showed a corrupt (`malformed`) DB. Switched
+to `adb uninstall` (deterministic package + data-dir removal) + install retry; all 6
+runs then completed with no crashes, no migration errors, no malformed DB.
+
+### first_install (alternating B/F, fresh install, no reboot)
+
+Regression check for the fix/02 + fix/04 asset-path changes.
+
+| pair | baseline | combined | delta |
+|---|---|---|---|
+| 1 | 1857 | 1678 | −179 |
+| 2 | 2298 | 1770 | −528 |
+| 3 | 1355 | 1437 | +82 |
+| mean | **1837** | **1628** | −209 |
+
+first_install is asset-copy bound (SEARCH_START at +1248–1990 ms); copy time varies
+with host disk-cache state, so the batch is noisy (baseline spread 1355–2298). The
+combined mean is lower but the spread overlaps — **neutral, no regression** from
+fix/02/04 (the asset-copy path is untouched; fix/01 was reverted). Search phase stays
+small for both (51–231 ms).
+
+### Verdict
+
+The combined branch delivers **−55% cold_on** and **−52% cold_off** in same-window
+A/B, with first_install neutral (no regression). No FATAL crashes, no Room/migration
+errors across all 15 runs. The three deferrals (fix/03 backup, fix/04 segmenter,
+fix/05 WorkManager) stack cleanly with no contention regression at integration, and
+fix/06's fast path collapses the provisioned search to ~15–50 ms in both scenarios.
