@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """Validate the site generation pipeline. See site/design.md ("check.py").
 
-Checks 1-5 (Step 3): orphans both directions, parity, dry-run/idempotency/
-staleness, presence, asset resolution. Check 6 (SEO) arrives in Step 4.
+Checks 1-6: orphans both directions, parity, dry-run/idempotency/staleness,
+presence, asset resolution, SEO (canonical/og:url/hreflang/sitemap/JSON-LD).
 
 While the hand-written reference pages still exist (Step 3-4), the generated
-output is compared against them: FR must be byte-identical, EN may differ
-only by the approved Step 3 content fixes. Once the references are removed
-(Step 5) that section skips itself.
+output is compared against them: only the approved content fixes and SEO
+normalizations may differ. Once the references are removed (Step 5) that
+section skips itself.
 
 Usage: python3 site/scripts/check.py
 """
 import json
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -104,12 +103,20 @@ def check_nonempty(prefix, node):
 
 
 def check_parity(data, slots, markers):
+    # Route-derived slots come from paths.yaml, not from content.
+    missing = generate.PATH_SLOTS - slots
+    if missing:
+        fail(f"parity: template missing route-derived slots: "
+             f"{sorted(missing)}")
     # meta feeds the head slots: 1:1 mapping, no leftovers either side.
     meta_keys = set(data.get("meta", {}))
-    if slots - meta_keys:
-        fail(f"parity: slots without meta keys: {sorted(slots - meta_keys)}")
-    if meta_keys - slots:
-        fail(f"parity: meta keys without slots: {sorted(meta_keys - slots)}")
+    content_slots = slots - generate.PATH_SLOTS
+    if content_slots - meta_keys:
+        fail(f"parity: slots without meta keys: "
+             f"{sorted(content_slots - meta_keys)}")
+    if meta_keys - content_slots:
+        fail(f"parity: meta keys without slots: "
+             f"{sorted(meta_keys - content_slots)}")
     for k, v in data.get("meta", {}).items():
         check_nonempty(f"meta.{k}", v)
 
@@ -160,7 +167,11 @@ def jsonld_of(html):
                   r"(.*?)</script>", html, re.S)
     if not m:
         return None, html
-    return json.loads(m.group(1)), html[:m.start()] + html[m.end():]
+    try:
+        return json.loads(m.group(1)), html[:m.start()] + html[m.end():]
+    except json.JSONDecodeError as e:
+        fail(f"seo: JSON-LD block is not valid JSON: {e}")
+        return None, html
 
 
 def diff_paths(a, b, path="$", out=None):
@@ -182,50 +193,85 @@ def diff_paths(a, b, path="$", out=None):
     return out
 
 
-# Approved Step 3 EN fixes: the canonical wording (i18n.yaml) differs from
-# the hand-written EN page in exactly these JSON-LD fields.
-APPROVED_EN_JSONLD = {
-    "$.@graph[3].mainEntity[2].acceptedAnswer.text",   # FAQ a3 wording
-    "$.@graph[3].mainEntity[5].acceptedAnswer.text",   # FAQ a6 'aroad'
-    "$.@graph[3].mainEntity[6].acceptedAnswer.text",   # FAQ a7 'aroad'
+# Approved diffs against the hand-written reference pages, per locale.
+# Step 3 content fixes + Step 4 JSON-LD normalizations.
+APPROVED_JSONLD = {
+    "en": [
+        "$.@graph[3].mainEntity[2].acceptedAnswer.text",  # FAQ a3 wording
+        "$.@graph[3].mainEntity[5].acceptedAnswer.text",  # FAQ a6 'aroad'
+        "$.@graph[3].mainEntity[6].acceptedAnswer.text",  # FAQ a7 'aroad'
+        "$.@graph[1].contactPoint.availableLanguage",     # ordering: page lang first
+        "$.@graph[2].featureList",                        # 'factionality' typo
+    ],
+    "fr": [],
 }
 
 
-def check_references(outputs):
+def covered(path, approved):
+    """True if `path` is an approved diff path or nested under one."""
+    return any(path == a or path.startswith(a + "[")
+               or path.startswith(a + ".") for a in approved)
+
+
+def check_references(outputs, paths):
     """Compare generated output against the hand-written reference pages
-    while they exist (Step 3 acceptance; skipped after Step 5)."""
-    fr_ref = SITE / "fr" / "index.html"
-    if fr_ref.exists():
-        if outputs["fr"] != fr_ref.read_text(encoding="utf-8"):
-            fail("reference: generated FR page is not byte-identical to "
-                 "site/fr/index.html")
-    en_ref = SITE / "index.html"
-    if not en_ref.exists():
-        return
-    gen_ld, gen_rest = jsonld_of(outputs["en"])
-    ref_ld, ref_rest = jsonld_of(en_ref.read_text(encoding="utf-8"))
-    if gen_ld is None or ref_ld is None:
-        fail("reference: JSON-LD block not found in EN output/page")
-        return
-    # JSON-LD: only approved FAQ fields may differ.
-    bad = [p for p in diff_paths(gen_ld, ref_ld) if p not in APPROVED_EN_JSONLD]
-    if bad:
-        fail(f"reference: EN JSON-LD differs beyond approved fixes: {bad}")
-    # Rest of the page (head + body): every differing line must be an
-    # approved typo fix.
-    gl, rl = gen_rest.split("\n"), ref_rest.split("\n")
-    if len(gl) != len(rl):
-        fail(f"reference: EN body line count differs ({len(gl)} vs {len(rl)})")
-        return
-    for i, (g, r) in enumerate(zip(gl, rl), start=1):
-        if g == r:
+    while they exist (Step 3/4 acceptance; skipped after Step 5). Only the
+    approved content fixes and SEO normalizations may differ."""
+    domain = paths["domain"]
+    want_links = {
+        f'    <link rel="alternate" hreflang="{r["hreflang"]}" '
+        f'href="{domain + r["path"]}">'
+        for r in paths["routes"]
+    }
+    hreflang_re = re.compile(r'^    <link rel="alternate" hreflang="[^"]*" '
+                             r'href="[^"]*">$')
+    for route in paths["routes"]:
+        locale = route["locale"]
+        ref_path = SITE / route["out"]
+        if not ref_path.exists():
             continue
-        if r.replace("data-framer-badle", "data-framer-bundle") == g:
-            continue  # bundle typo fix
-        if "aroad" in r and r.replace("aroad", "around") == g:
-            continue  # FAQ a7 typo fix
-        fail(f"reference: EN body line {i} differs beyond approved fixes:\n"
-             f"  generated: {g[:120]}\n  reference: {r[:120]}")
+        own = domain + route["path"]
+        gen_ld, gen_rest = jsonld_of(outputs[locale])
+        ref_ld, ref_rest = jsonld_of(ref_path.read_text(encoding="utf-8"))
+        if gen_ld is None or ref_ld is None:
+            fail(f"reference: JSON-LD block not found for {locale}")
+            continue
+        # JSON-LD: only approved fields may differ.
+        bad = [p for p in diff_paths(gen_ld, ref_ld)
+               if not covered(p, APPROVED_JSONLD[locale])]
+        if bad:
+            fail(f"reference: {locale} JSON-LD differs beyond approved "
+                 f"fixes: {bad}")
+        # Body: the hreflang alternates are new (Step 4) and identical on
+        # every page; strip them, then the rest must match line-for-line
+        # except approved fixes.
+        gl, rl = gen_rest.split("\n"), ref_rest.split("\n")
+        inserted = [l for l in gl if hreflang_re.match(l)]
+        if set(inserted) != want_links or len(inserted) != len(want_links):
+            fail(f"reference: {locale} hreflang lines are not exactly the "
+                 f"expected alternates: {sorted(inserted)}")
+            continue
+        gl = [l for l in gl if not hreflang_re.match(l)]
+        if len(gl) != len(rl):
+            fail(f"reference: {locale} body line count differs "
+                 f"({len(gl)} vs {len(rl)})")
+            continue
+        for i, (g, r) in enumerate(zip(gl, rl), start=1):
+            if g == r:
+                continue
+            if r.startswith('    <link rel="canonical" href="') \
+                    and g == f'    <link rel="canonical" href="{own}">':
+                continue  # Step 4: canonical now points at the route itself
+            if r.startswith('    <meta property="og:url" content="') \
+                    and g == f'    <meta property="og:url" content="{own}">':
+                continue  # Step 4: og:url likewise
+            if r.replace("data-framer-badle", "data-framer-bundle") == g:
+                continue  # Step 3: bundle typo fix (EN)
+            if "aroad" in r and r.replace("aroad", "around") == g:
+                continue  # Step 3: FAQ a7 typo fix (EN)
+            fail(f"reference: {locale} body line {i} differs beyond "
+                 f"approved fixes:\n  generated: {g[:120]}\n"
+                 f"  reference: {r[:120]}")
 
 
 def check_presence(outputs, data, markers):
@@ -269,6 +315,32 @@ def check_presence(outputs, data, markers):
             fail(f"presence: JSON-LD inLanguage ({locale}) mismatch")
 
 
+def check_seo(outputs, paths, sitemap):
+    """Check 6 (design.md): canonical/og:url equal domain + own path,
+    hreflang covers all routes, sitemap covers all routes. JSON-LD parse
+    validity is enforced by jsonld_of()."""
+    domain = paths["domain"]
+    for route in paths["routes"]:
+        locale = route["locale"]
+        own = domain + route["path"]
+        html = outputs[locale]
+        m = re.search(r'<link rel="canonical" href="([^"]*)"', html)
+        if not m or m.group(1) != own:
+            fail(f"seo: {locale} canonical is "
+                 f"{m.group(1) if m else None!r}, expected {own!r}")
+        m = re.search(r'<meta property="og:url" content="([^"]*)"', html)
+        if not m or m.group(1) != own:
+            fail(f"seo: {locale} og:url is "
+                 f"{m.group(1) if m else None!r}, expected {own!r}")
+        got = dict(re.findall(
+            r'<link rel="alternate" hreflang="([^"]*)" href="([^"]*)"', html))
+        want = {r["hreflang"]: domain + r["path"] for r in paths["routes"]}
+        if got != want:
+            fail(f"seo: {locale} hreflang alternates {got} != {want}")
+        if f"<loc>{own}</loc>" not in sitemap:
+            fail(f"seo: sitemap is missing <loc>{own}</loc>")
+
+
 def check_assets(outputs):
     base = generate.PUBLIC_DIR if generate.PUBLIC_DIR.exists() else SITE
     routes = {r["path"] for r in generate.load_paths()["routes"]}
@@ -302,8 +374,8 @@ def main():
     # reference pages while they exist.
     outputs = {}
     for route in paths["routes"]:
-        a = generate.render(route["locale"], data, template)
-        b = generate.render(route["locale"], data, template)
+        a = generate.render(route["locale"], data, template, paths, route)
+        b = generate.render(route["locale"], data, template, paths, route)
         if a != b:
             fail(f"dry-run: {route['locale']} render is not idempotent")
         outputs[route["locale"]] = a
@@ -312,8 +384,17 @@ def main():
             fail(f"stale: public/{route['out']} does not match generated "
                  f"output (run generate.py)")
 
-    check_references(outputs)
+    sitemap = generate.sitemap_xml(paths)
+    if generate.sitemap_xml(paths) != sitemap:
+        fail("dry-run: sitemap generation is not idempotent")
+    stale_sm = generate.PUBLIC_DIR / "sitemap.xml"
+    if stale_sm.exists() and stale_sm.read_text(encoding="utf-8") != sitemap:
+        fail("stale: public/sitemap.xml does not match generated output "
+             "(run generate.py)")
+
+    check_references(outputs, paths)
     check_presence(outputs, data, markers)
+    check_seo(outputs, paths, sitemap)
     check_assets(outputs)
 
     if PROBLEMS:

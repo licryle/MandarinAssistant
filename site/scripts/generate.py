@@ -28,7 +28,7 @@ PUBLIC_DIR = SITE / "public"
 # Assets copied verbatim from their current location (site root). Step 6 moves
 # them to site/assets/ and updates this list.
 ASSET_DIRS = ["css", "js", "images", "audio", "fonts"]
-ASSET_FILES = ["download.html", "robots.txt", "llms.txt", "sitemap.xml"]
+ASSET_FILES = ["download.html", "robots.txt", "llms.txt"]
 
 VOID_ELEMENTS = frozenset([
     "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -258,6 +258,34 @@ def load_paths():
     return yaml.safe_load(PATHS_PATH.read_text(encoding="utf-8"))
 
 
+def route_url(paths, route):
+    """Absolute URL of a route: domain + its own path."""
+    return paths["domain"] + route["path"]
+
+
+def hreflang_links(paths):
+    """One alternate link per route, identical on every page."""
+    return "\n".join(
+        f'    <link rel="alternate" hreflang="{r["hreflang"]}" '
+        f'href="{route_url(paths, r)}">'
+        for r in paths["routes"])
+
+
+def sitemap_xml(paths):
+    """public/sitemap.xml: every route from paths.yaml, including /fr/."""
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for r in paths["routes"]:
+        lines += ["  <url>",
+                  f"    <loc>{route_url(paths, r)}</loc>",
+                  f"    <lastmod>{r['lastmod']}</lastmod>",
+                  f"    <changefreq>{r['changefreq']}</changefreq>",
+                  f"    <priority>{r['priority']}</priority>",
+                  "  </url>"]
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
+
+
 def resolve(data, key):
     """Dotted-path lookup into the content tree."""
     node = data
@@ -356,6 +384,13 @@ def strip_markers(html):
     return re.sub(r' data-i18n="[^"]*"', "", html)
 
 
+def contact_languages(locale):
+    """ContactPoint.availableLanguage: the page's own language first."""
+    primary = locale.split("-")[0]
+    langs = ["en", "fr"]
+    return [primary] + [l for l in langs if l != primary]
+
+
 def build_jsonld(locale, data):
     """Compose the JSON-LD graph for `locale`: invariant skeleton + per-locale
     fields from meta / app_description / features / app_languages / faq."""
@@ -376,6 +411,8 @@ def build_jsonld(locale, data):
                     collapse_ws(data["faq"][f"a{i}"][locale])
         elif "caption" in node:                      # ImageObject (social card)
             node["caption"] = meta["og_image_alt"][locale]
+        elif "contactPoint" in node:                 # Organization
+            node["contactPoint"]["availableLanguage"] = contact_languages(locale)
         elif "WebSite" in types:
             node["inLanguage"] = meta["lang"][locale]
         elif "WebPage" in types:
@@ -393,17 +430,31 @@ def fill_jsonld(html, locale, data):
     return html.replace("{{jsonld}}", block)
 
 
-def fill_slots(html, locale, data):
-    """{{slot}} placeholders map 1:1 onto meta keys (see design.md)."""
+# Slots derived from paths.yaml (not from content/i18n.yaml).
+PATH_SLOTS = {"canonical", "og_url", "hreflang_links"}
+
+
+def fill_slots(html, locale, data, paths, route):
+    """{{slot}} placeholders: meta.* keys map 1:1 (design.md); canonical /
+    og:url / hreflang alternates come from paths.yaml + this route."""
+    path_values = {
+        "canonical": route_url(paths, route),
+        "og_url": route_url(paths, route),
+        "hreflang_links": hreflang_links(paths),
+    }
+
     def repl(m):
-        return data["meta"][m.group(1)][locale]
+        name = m.group(1)
+        if name in PATH_SLOTS:
+            return path_values[name]
+        return data["meta"][name][locale]
     return re.sub(r"\{\{(\w+)\}\}", repl, html)
 
 
-def render(locale, data, template):
+def render(locale, data, template, paths, route):
     """Full pipeline for one locale: JSON-LD, head slots, body markers, strip."""
     html = fill_jsonld(template, locale, data)
-    html = fill_slots(html, locale, data)
+    html = fill_slots(html, locale, data, paths, route)
     html = inject_markers(html, locale, data)
     html = strip_markers(html)
     leftover = re.findall(r"\{\{\w+\}\}", html)
@@ -414,8 +465,8 @@ def render(locale, data, template):
     return html
 
 
-def render_route(route, data, template):
-    return render(route["locale"], data, template)
+def render_route(route, data, template, paths):
+    return render(route["locale"], data, template, paths, route)
 
 
 def copy_assets():
@@ -437,12 +488,16 @@ def main():
         shutil.rmtree(PUBLIC_DIR)
     PUBLIC_DIR.mkdir(parents=True)
     for route in paths["routes"]:
-        html = render_route(route, data, template)
+        html = render_route(route, data, template, paths)
         out = PUBLIC_DIR / route["out"]
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
         print(f"wrote {out.relative_to(SITE.parent)} "
               f"({len(html.encode('utf-8'))} bytes)")
+    sitemap = sitemap_xml(paths)
+    (PUBLIC_DIR / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+    print(f"wrote {PUBLIC_DIR.name}/sitemap.xml "
+          f"({len(sitemap.encode('utf-8'))} bytes, {len(paths['routes'])} routes)")
     copy_assets()
     print(f"assets copied into {PUBLIC_DIR.name}/")
 

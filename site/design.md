@@ -137,8 +137,9 @@ sections for structured data (`meta`, `faq`, `features`).
     variants): one key, every occurrence replaced — one edit fixes both.
 - **Head: `{{slot}}` placeholders** (the head is mostly static + slots, which
   avoids attribute-injection edge cases on `<meta>`):
-  `{{title}}`, `{{description}}`, `{{canonical}}`, `{{og_locale}}`, `{{og_title}}`,
-  `{{og_description}}`, `{{og_image_alt}}`, `{{twitter_*}}`, `{{hreflang_links}}`,
+  `{{title}}`, `{{description}}`, `{{canonical}}`, `{{og_url}}`, `{{og_locale}}`,
+  `{{og_title}}`, `{{og_description}}`, `{{og_image_alt}}`, `{{twitter_*}}`,
+  `{{hreflang_links}}`,
   `{{jsonld}}`, and the `lang` attribute on `<html>`.
 - Markers and slots are stripped/substituted in the output; `data-i18n` never
   leaks into published HTML.

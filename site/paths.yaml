@@ -1,11 +1,19 @@
 # Routes and domain for site generation. See site/design.md.
-# canonical / og:url / hreflang / sitemap are derived from these in Step 4.
+# canonical / og:url / hreflang / sitemap are all derived from this file.
 domain: https://mandarinassistant.com
 
 routes:
   - path: /
     locale: en
     out: index.html
+    hreflang: en
+    lastmod: "2026-11-12"
+    changefreq: monthly
+    priority: 1.0
   - path: /fr/
     locale: fr
     out: fr/index.html
+    hreflang: fr
+    lastmod: "2026-11-12"
+    changefreq: monthly
+    priority: 1.0
