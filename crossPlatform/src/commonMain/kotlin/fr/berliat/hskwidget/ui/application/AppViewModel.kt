@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.milliseconds
 
 expect class AppViewModel: CommonAppViewModel
 
@@ -220,7 +221,7 @@ open class CommonAppViewModel(
             return
         }
         viewModelScope.launch(AppDispatchers.IO) {
-            if (!runImmediately) delay(5000L)
+            if (!runImmediately) delay(HSKAppServices.DELAY_LOW_PRIO_MS.milliseconds)
             DatabaseDiskBackup.getFolder(
                 bookMark,
                 onSuccess = { backupFolder ->

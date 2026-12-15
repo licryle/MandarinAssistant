@@ -21,6 +21,7 @@ import fr.berliat.hskwidget.domain.KAnkiServiceDelegator
 
 import io.github.vinceglb.filekit.div
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.milliseconds
 
 sealed class HSKAppServicesPriority(priority: UInt): AppServices.Priority(priority) {
     constructor(prio : AppServices.Priority) : this(prio.priority)
@@ -32,6 +33,8 @@ sealed class HSKAppServicesPriority(priority: UInt): AppServices.Priority(priori
 
 // --- Singleton instance
 object HSKAppServices : AppServices() {
+    const val DELAY_LOW_PRIO_MS: Long = 3000L
+
     init {
         registerMostServices()
     }
@@ -130,7 +133,7 @@ object HSKAppServices : AppServices() {
             // If the Reader opens before the delay expires, preloadSegmenterNow()
             // pulls the load forward -- the Reader never waits on this timer.
             segmenterPreloadJob = get<CoroutineScope>("appScope").launch(AppDispatchers.IO) {
-                delay(5000L)
+                delay(DELAY_LOW_PRIO_MS.milliseconds)
                 segmenter.preload()
             }
 
