@@ -36,6 +36,9 @@
               pkgs.jdk21
               pkgs.jdk25
               androidComposition.androidsdk
+              # Static-site i18n generation (site/scripts/): YAML content files.
+              pkgs.python3
+              pkgs.python3Packages.pyyaml
 
               (pkgs.writeShellScriptBin "tests-maestro" ''
                 set -euo pipefail
