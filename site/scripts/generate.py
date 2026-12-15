@@ -25,8 +25,8 @@ CONTENT_PATH = SITE / "content" / "i18n.yaml"
 PATHS_PATH = SITE / "paths.yaml"
 PUBLIC_DIR = SITE / "public"
 
-# Assets copied verbatim from their current location (site root). Step 6 moves
-# them to site/assets/ and updates this list.
+# Assets copied verbatim from site/assets/ into public/ (design.md).
+ASSETS_DIR = SITE / "assets"
 ASSET_DIRS = ["css", "js", "images", "audio", "fonts"]
 ASSET_FILES = ["download.html", "robots.txt", "llms.txt"]
 
@@ -471,11 +471,11 @@ def render_route(route, data, template, paths):
 
 def copy_assets():
     for d in ASSET_DIRS:
-        src = SITE / d
+        src = ASSETS_DIR / d
         if src.is_dir():
             shutil.copytree(src, PUBLIC_DIR / d, dirs_exist_ok=True)
     for f in ASSET_FILES:
-        src = SITE / f
+        src = ASSETS_DIR / f
         if src.exists():
             shutil.copy2(src, PUBLIC_DIR / f)
 
