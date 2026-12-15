@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """Validate the site generation pipeline. See site/design.md ("check.py").
 
-Checks 1-6: orphans both directions, parity, dry-run/idempotency/staleness,
-presence, asset resolution, SEO (canonical/og:url/hreflang/sitemap/JSON-LD).
-
-While the hand-written reference pages still exist (Step 3-4), the generated
-output is compared against them: only the approved content fixes and SEO
-normalizations may differ. Once the references are removed (Step 5) that
-section skips itself.
+Checks: orphans both directions ({{tag}} <-> i18n.yaml leaves), parity,
+dry-run/idempotency/staleness, presence, asset resolution,
+SEO (canonical/og:url/hreflang/sitemap/JSON-LD).
 
 Usage: python3 site/scripts/check.py
 """
@@ -19,8 +15,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate  # noqa: E402
 
-SITE = generate.SITE
 PROBLEMS = []
+
+# YAML keys consumed by the generator (JSON-LD / ma_widgets blob) that have
+# no template tags of their own: exempt from the orphan check, validated
+# separately instead (parity + presence).
+GENERATOR_KEYS = {"features", "app_languages", "app_description", "ma_widgets"}
 
 
 def fail(msg):
@@ -36,90 +36,51 @@ def resolve(data, key):
     return node
 
 
-def is_leaf(node):
-    return generate.entry_shape(node) is not None
-
-
-generate_STRUCTURED = {"meta", "features", "app_languages", "app_description"}
-
-
-def collect_leaves(data, markers):
-    """Walk the content tree and classify dotted paths as used (leaf,
-    referenced by a marker) or orphan (leaf, not referenced). A shaped node
-    whose children carry the markers (e.g. `faq`) is a group: descend."""
-    used, orphans = [], []
+def collect_leaves(data):
+    """Dotted paths of every taggable {en, fr} leaf. Groups (meta, faq,
+    locale_switch, ...) are descended into; generator-only keys are skipped."""
+    leaves = []
 
     def walk(prefix, node):
-        if is_leaf(node):
-            if prefix in markers:
-                used.append(prefix)
-            elif isinstance(node, dict) \
-                    and any(f"{prefix}.{k}" in markers for k in node):
-                for k, v in node.items():
-                    walk(f"{prefix}.{k}", v)
-            else:
-                orphans.append(prefix)
-            return
-        if isinstance(node, dict):
+        if generate.is_leaf(node):
+            leaves.append(prefix)
+        elif isinstance(node, dict):
             for k, v in node.items():
                 walk(f"{prefix}.{k}" if prefix else k, v)
 
     for top, node in data.items():
-        if top in generate_STRUCTURED:
+        if top in GENERATOR_KEYS:
             continue
         walk(top, node)
-    return used, orphans
+    return leaves
 
 
-def check_orphans(markers, data):
-    # Direction 1: every template marker resolves to a content leaf.
-    for key in sorted(markers):
-        node = resolve(data, key)
-        if node is None or not is_leaf(node):
-            fail(f"orphan marker: template key {key!r} does not resolve "
-                 f"to a content leaf in i18n.yaml")
-    # Direction 2: every content leaf is referenced by a marker
-    # (structured keys feed slots/JSON-LD instead, so they are exempt).
-    _, orphans = collect_leaves(data, markers)
-    for leaf in sorted(orphans):
+def check_orphans(tags, data):
+    leaves = set(collect_leaves(data))
+    # Direction 1: every content tag resolves to a leaf.
+    for key in sorted(tags - generate.GENERATOR_SLOTS):
+        if key not in leaves:
+            fail(f"orphan tag: template {{{{{key}}}}} does not resolve to a "
+                 f"content leaf in i18n.yaml")
+    # Direction 2: every leaf is referenced by a tag.
+    for leaf in sorted(leaves - tags):
         fail(f"orphan content: i18n.yaml key {leaf!r} is not used by "
-             f"any template marker")
+             f"any template tag")
 
 
 def check_nonempty(prefix, node):
-    if generate.entry_shape(node) == "attr":
-        # {attr_name: {en, fr}} — values nested under the attribute name.
-        for attr, pair in node.items():
-            for loc in ("en", "fr"):
-                v = pair.get(loc)
-                if not isinstance(v, str) or not v:
-                    fail(f"parity: {prefix!r} attribute {attr!r} has a "
-                         f"missing/empty {loc} value")
-        return
     for loc in ("en", "fr"):
-        v = node.get(loc)
+        v = node.get(loc) if isinstance(node, dict) else None
         if not isinstance(v, str) or not v:
             fail(f"parity: {prefix!r} missing/empty {loc} value")
 
 
-def check_parity(data, slots, markers):
+def check_parity(data, tags):
     # Route-derived slots come from paths.yaml, not from content.
-    missing = generate.PATH_SLOTS - slots
+    missing = generate.PATH_SLOTS - tags
     if missing:
         fail(f"parity: template missing route-derived slots: "
              f"{sorted(missing)}")
-    # meta feeds the head slots: 1:1 mapping, no leftovers either side.
-    meta_keys = set(data.get("meta", {}))
-    content_slots = slots - generate.PATH_SLOTS
-    if content_slots - meta_keys:
-        fail(f"parity: slots without meta keys: "
-             f"{sorted(content_slots - meta_keys)}")
-    if meta_keys - content_slots:
-        fail(f"parity: meta keys without slots: "
-             f"{sorted(meta_keys - content_slots)}")
-    for k, v in data.get("meta", {}).items():
-        check_nonempty(f"meta.{k}", v)
-
     # features: list of {en, fr}; app_languages: per-locale lists.
     feats = data.get("features", [])
     if not isinstance(feats, list) or not feats:
@@ -138,10 +99,15 @@ def check_parity(data, slots, markers):
         fail(f"parity: app_languages length mismatch: "
              f"en={len(en_l)} fr={len(fr_l)}")
     check_nonempty("app_description", data.get("app_description", {}))
-
-    # All marker-targeted leaves: both locales non-empty.
-    used, _ = collect_leaves(data, markers)
-    for leaf in used:
+    # ma_widgets: word pairs feed the JSON blob; both locales non-empty.
+    widgets = data.get("ma_widgets", {})
+    if not isinstance(widgets, dict) or not widgets:
+        fail("parity: ma_widgets missing/empty")
+    else:
+        for k, pair in widgets.items():
+            check_nonempty(f"ma_widgets.{k}", pair)
+    # All tag-targeted leaves (meta.*, faq.*, body copy, ...): non-empty.
+    for leaf in sorted(set(collect_leaves(data)) & tags):
         check_nonempty(leaf, resolve(data, leaf))
 
 
@@ -174,123 +140,32 @@ def jsonld_of(html):
         return None, html
 
 
-def diff_paths(a, b, path="$", out=None):
-    if out is None:
-        out = []
-    if isinstance(a, dict) and isinstance(b, dict):
-        for k in sorted(set(a) | set(b)):
-            if k not in a or k not in b:
-                out.append(f"{path}.{k}")
-            else:
-                diff_paths(a[k], b[k], f"{path}.{k}", out)
-    elif isinstance(a, list) and isinstance(b, list):
-        if len(a) != len(b):
-            out.append(f"{path} (length)")
-        for i, (x, y) in enumerate(zip(a, b)):
-            diff_paths(x, y, f"{path}[{i}]", out)
-    elif a != b:
-        out.append(path)
-    return out
-
-
-# Approved diffs against the hand-written reference pages, per locale.
-# Step 3 content fixes + Step 4 JSON-LD normalizations.
-APPROVED_JSONLD = {
-    "en": [
-        "$.@graph[3].mainEntity[2].acceptedAnswer.text",  # FAQ a3 wording
-        "$.@graph[3].mainEntity[5].acceptedAnswer.text",  # FAQ a6 'aroad'
-        "$.@graph[3].mainEntity[6].acceptedAnswer.text",  # FAQ a7 'aroad'
-        "$.@graph[1].contactPoint.availableLanguage",     # ordering: page lang first
-        "$.@graph[2].featureList",                        # 'factionality' typo
-    ],
-    "fr": [],
-}
-
-
-def covered(path, approved):
-    """True if `path` is an approved diff path or nested under one."""
-    return any(path == a or path.startswith(a + "[")
-               or path.startswith(a + ".") for a in approved)
-
-
-def check_references(outputs, paths):
-    """Compare generated output against the hand-written reference pages
-    while they exist (Step 3/4 acceptance; skipped after Step 5). Only the
-    approved content fixes and SEO normalizations may differ."""
-    domain = paths["domain"]
-    want_links = {
-        f'    <link rel="alternate" hreflang="{r["hreflang"]}" '
-        f'href="{domain + r["path"]}">'
-        for r in paths["routes"]
-    }
-    hreflang_re = re.compile(r'^    <link rel="alternate" hreflang="[^"]*" '
-                             r'href="[^"]*">$')
-    for route in paths["routes"]:
-        locale = route["locale"]
-        ref_path = SITE / route["out"]
-        if not ref_path.exists():
-            continue
-        own = domain + route["path"]
-        gen_ld, gen_rest = jsonld_of(outputs[locale])
-        ref_ld, ref_rest = jsonld_of(ref_path.read_text(encoding="utf-8"))
-        if gen_ld is None or ref_ld is None:
-            fail(f"reference: JSON-LD block not found for {locale}")
-            continue
-        # JSON-LD: only approved fields may differ.
-        bad = [p for p in diff_paths(gen_ld, ref_ld)
-               if not covered(p, APPROVED_JSONLD[locale])]
-        if bad:
-            fail(f"reference: {locale} JSON-LD differs beyond approved "
-                 f"fixes: {bad}")
-        # Body: the hreflang alternates are new (Step 4) and identical on
-        # every page; strip them, then the rest must match line-for-line
-        # except approved fixes.
-        gl, rl = gen_rest.split("\n"), ref_rest.split("\n")
-        inserted = [l for l in gl if hreflang_re.match(l)]
-        if set(inserted) != want_links or len(inserted) != len(want_links):
-            fail(f"reference: {locale} hreflang lines are not exactly the "
-                 f"expected alternates: {sorted(inserted)}")
-            continue
-        gl = [l for l in gl if not hreflang_re.match(l)]
-        if len(gl) != len(rl):
-            fail(f"reference: {locale} body line count differs "
-                 f"({len(gl)} vs {len(rl)})")
-            continue
-        for i, (g, r) in enumerate(zip(gl, rl), start=1):
-            if g == r:
-                continue
-            if r.startswith('    <link rel="canonical" href="') \
-                    and g == f'    <link rel="canonical" href="{own}">':
-                continue  # Step 4: canonical now points at the route itself
-            if r.startswith('    <meta property="og:url" content="') \
-                    and g == f'    <meta property="og:url" content="{own}">':
-                continue  # Step 4: og:url likewise
-            if r.replace("data-framer-badle", "data-framer-bundle") == g:
-                continue  # Step 3: bundle typo fix (EN)
-            if "aroad" in r and r.replace("aroad", "around") == g:
-                continue  # Step 3: FAQ a7 typo fix (EN)
-            fail(f"reference: {locale} body line {i} differs beyond "
-                 f"approved fixes:\n  generated: {g[:120]}\n"
-                 f"  reference: {r[:120]}")
-
-
-def check_presence(outputs, data, markers):
+def check_presence(outputs, data, tags):
+    content_tags = set(collect_leaves(data)) & (tags - generate.GENERATOR_SLOTS)
     for locale, html in outputs.items():
-        if "data-i18n=" in html:
-            fail(f"presence: marker attribute leaked into {locale} output")
-        if re.search(r"\{\{\w+\}\}", html):
-            fail(f"presence: unfilled slot in {locale} output")
-        for key in sorted(markers):
-            node = resolve(data, key)
-            values = ([node[locale]] if generate.entry_shape(node) == "html"
-                      else [p[locale] for p in node.values()])
-            for v in values:
-                if v not in html:
-                    fail(f"presence: value of key {key!r} ({locale}) not "
-                         f"found in output")
-        for k, v in data["meta"].items():
-            if v[locale] not in html:
-                fail(f"presence: meta.{k} ({locale}) not found in output")
+        if generate.TAG_RE.search(html):
+            fail(f"presence: unfilled tag in {locale} output")
+        for key in sorted(content_tags):
+            if resolve(data, key)[locale] not in html:
+                fail(f"presence: value of tag {key!r} ({locale}) not "
+                     f"found in output")
+        # ma_widgets blob: must parse and match the YAML word pairs.
+        m = re.search(r'<script type="application/json" id="ma-widgets">'
+                      r"(.*?)</script>", html, re.S)
+        if m is None:
+            fail(f"presence: ma-widgets script not found in {locale} output")
+        else:
+            try:
+                blob = json.loads(m.group(1))
+            except json.JSONDecodeError as e:
+                fail(f"presence: ma-widgets blob is not valid JSON "
+                     f"({locale}): {e}")
+            else:
+                want = {"words": {k: p[locale]
+                                  for k, p in data["ma_widgets"].items()}}
+                if blob != want:
+                    fail(f"presence: ma-widgets blob ({locale}) does not "
+                         f"match i18n.yaml word pairs")
         # JSON-LD carries FAQ/features/app fields: verify the locale values
         # are present field-by-field (FAQ answers collapsed to one line).
         ld, _ = jsonld_of(html)
@@ -327,11 +202,11 @@ def check_seo(outputs, paths, sitemap):
         m = re.search(r'<link rel="canonical" href="([^"]*)"', html)
         if not m or m.group(1) != own:
             fail(f"seo: {locale} canonical is "
-                 f"{m.group(1) if m else None!r}, expected {own!r}")
+                  f"{m.group(1) if m else None!r}, expected {own!r}")
         m = re.search(r'<meta property="og:url" content="([^"]*)"', html)
         if not m or m.group(1) != own:
             fail(f"seo: {locale} og:url is "
-                 f"{m.group(1) if m else None!r}, expected {own!r}")
+                  f"{m.group(1) if m else None!r}, expected {own!r}")
         got = dict(re.findall(
             r'<link rel="alternate" hreflang="([^"]*)" href="([^"]*)"', html))
         want = {r["hreflang"]: domain + r["path"] for r in paths["routes"]}
@@ -366,15 +241,13 @@ def main():
     data = generate.load_content()
     paths = generate.load_paths()
     template = generate.TEMPLATE_PATH.read_text(encoding="utf-8")
-    markers = set(re.findall(r'data-i18n="([^"]+)"', template))
-    slots = set(re.findall(r"\{\{(\w+)\}\}", template)) - {"jsonld"}
+    tags = set(generate.TAG_RE.findall(template))
 
-    check_orphans(markers, data)
-    check_parity(data, slots, markers)
+    check_orphans(tags, data)
+    check_parity(data, tags)
 
     # Dry-run: render each locale twice into memory (idempotent), then
-    # compare against public/ if it exists (staleness) and against the
-    # reference pages while they exist.
+    # compare against public/ if it exists (staleness).
     outputs = {}
     for route in paths["routes"]:
         a = generate.render(route["locale"], data, template, paths, route)
@@ -392,11 +265,10 @@ def main():
         fail("dry-run: sitemap generation is not idempotent")
     stale_sm = generate.PUBLIC_DIR / "sitemap.xml"
     if stale_sm.exists() and stale_sm.read_text(encoding="utf-8") != sitemap:
-        fail("stale: public/sitemap.xml does not match generated output "
-             "(run generate.py)")
+        fail(f"stale: public/sitemap.xml does not match generated output "
+             f"(run generate.py)")
 
-    check_references(outputs, paths)
-    check_presence(outputs, data, markers)
+    check_presence(outputs, data, tags)
     check_seo(outputs, paths, sitemap)
     check_assets(outputs)
 

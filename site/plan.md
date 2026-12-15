@@ -72,6 +72,64 @@ convention: `Website: …`. Design reference: `site/design.md`.
   preview → `check.py` → hook blocks stale commit → regenerate → commit.
 - Final review of `public/` output (markers stripped, no sources published).
 
+## Simplification — pure `{{tag}}` template (steps S1–S4)
+
+The `data-i18n` design forces two substitution engines (innerHTML vs
+attribute dicts) plus shape heuristics, purely so the template stays valid
+HTML. The template is never served — only `public/` is — so markers buy
+nothing. Replace them with plain `{{tag}}` placeholders everywhere, and
+flatten the YAML so every translatable leaf is exactly `en:`/`fr:` strings.
+
+Decisions (agreed):
+
+- Groups stay for readability; every leaf is strictly `en:`/`fr:` strings.
+  No attribute-level dicts — attribute names live in the template.
+- `ma_widgets` becomes structured YAML (word → `en:`/`fr:`); the generator
+  emits the JSON with `json.dumps`. Only diff: whitespace inside the
+  `<script id="ma-widgets">` blob (animator.js does `JSON.parse`, so
+  formatting is irrelevant).
+- Locale switcher: 4 plain YAML keys (`locale_switch.en_href`,
+  `locale_switch.en_class`, `locale_switch.fr_href`, `locale_switch.fr_class`);
+  zero generator logic.
+- Head slots unify into the same namespace: `{{meta.title}}` etc.
+  `{{canonical}}`, `{{og_url}}`, `{{hreflang_links}}`, `{{jsonld}}` remain
+  generator-provided (derived from `paths.yaml` / the JSON-LD builder).
+- Tests: pytest under `site/tests/`, run by the pre-commit hook.
+
+### Step S1 — Pure-tag pipeline (one commit)
+
+- Convert `template.html`: every marker → `{{tag}}` (attributes inline,
+  ma_widgets as one tag); rename the 10 head slots to `{{meta.*}}`.
+- Flatten `i18n.yaml`: drop the attribute level from the 9 attr-mode keys,
+  restructure `ma_widgets` into word pairs, replace the two
+  `classlocaleswitch__*` keys with the `locale_switch` group.
+- `generate.py`: single substitution engine + widget-JSON builder; drop
+  marker walking, shape detection, and the strip pass.
+- `check.py`: orphan/parity/presence become tag↔key set operations;
+  remove the dead reference comparison (hand-written pages are gone).
+- Acceptance: `check.py` passes; regenerated output byte-identical to the
+  previous `public/` **except** the ma_widgets script-blob whitespace.
+
+### Step S2 — Checker upgrades (one commit)
+
+- Valid-HTML validation of generated pages (stdlib `HTMLParser` tag balance,
+  void elements + self-closed SVG handled).
+- Orphan-CSS detection both directions (CSS ↔ HTML/JS) as non-blocking
+  WARN with an ignore list (`framer-*` utilities are legitimately dynamic).
+
+### Step S3 — Tests (one commit)
+
+- `pytest` in the devShell (`flake.nix`); `site/tests/` suite: unit tests
+  for the substitution engine, widget builder, and checker functions;
+  integration test rendering the real site into memory.
+- Pre-commit hook: run `check.py` then pytest when `site/` is staged.
+
+### Step S4 — Docs & final pass (one commit)
+
+- `design.md` updated to the pure-tag design; plan marked complete.
+- Full rehearsal: edit a key → generate → pytest → check → preview →
+  hook blocks stale → regenerate → commit.
+
 ## Notes
 
 - Work happens on `v5-multi-lingual` (the deploy branch); pushes trigger the

@@ -2,12 +2,12 @@
 """Generate the EN and FR pages from one template + one bilingual content file.
 
 Sources (full design in site/design.md):
-  site/template.html        DOM with data-i18n markers and {{slot}} placeholders
-  site/content/i18n.yaml    every translatable key, with en:/fr: entries
+  site/template.html        DOM with {{tag}} placeholders
+  site/content/i18n.yaml    every translatable leaf, with en:/fr: entries
   site/paths.yaml           domain + routes (locales, output paths)
 
-Output: site/public/ (gitignored). The committed pages are the reference for
-the byte-identity acceptance test until they are replaced by generated output.
+Output: site/public/ (gitignored); check.py validates the output against the
+sources (orphans both directions, parity, staleness, presence, SEO).
 
 Usage: python3 site/scripts/generate.py
 """
@@ -29,11 +29,6 @@ PUBLIC_DIR = SITE / "public"
 ASSETS_DIR = SITE / "assets"
 ASSET_DIRS = ["css", "js", "images", "audio", "fonts"]
 ASSET_FILES = ["download.html", "robots.txt", "llms.txt"]
-
-VOID_ELEMENTS = frozenset([
-    "area", "base", "br", "col", "embed", "hr", "img", "input",
-    "link", "meta", "param", "source", "track", "wbr",
-])
 
 # Locale-invariant JSON-LD skeleton: the current EN page graph, transcribed
 # verbatim. Locale-dependent fields are overwritten per locale in
@@ -296,92 +291,17 @@ def resolve(data, key):
     return node
 
 
-def entry_shape(node):
-    """Classify a leaf: 'html' for {en, fr} string values (innerHTML mode),
-    'attr' for {attr_name: {en, fr}} values (attribute mode). None = not a leaf."""
-    if isinstance(node, dict) and set(node) == {"en", "fr"} \
-            and all(isinstance(v, str) for v in node.values()):
-        return "html"
-    if isinstance(node, dict) and node \
-            and all(isinstance(v, dict) and set(v) == {"en", "fr"}
-                    for v in node.values()):
-        return "attr"
-    return None
+def is_leaf(node):
+    """True for {en, fr} string leaves — the only taggable YAML shape."""
+    return isinstance(node, dict) and set(node) == {"en", "fr"} \
+        and all(isinstance(v, str) for v in node.values())
 
 
-def find_tag_end(html, start):
-    """Index just past the '>' closing the tag that starts at `start`.
-    '>' inside quoted attribute values does not close the tag."""
-    quote = None
-    i = start
-    while i < len(html):
-        c = html[i]
-        if quote:
-            if c == quote:
-                quote = None
-        elif c in ("'", '"'):
-            quote = c
-        elif c == ">":
-            return i + 1
-        i += 1
-    raise ValueError(f"unterminated tag at offset {start}")
-
-
-def inner_span(html, open_end, tag):
-    """(content_start, content_end) for the element whose open tag ends at
-    `open_end`; nested opens/closes of `tag` are matched by depth."""
-    depth = 1
-    for m in re.finditer(r"<(/?)%s(?=[\s/>])" % re.escape(tag), html[open_end:]):
-        if m.group(1):
-            depth -= 1
-            if depth == 0:
-                return open_end, open_end + m.start()
-        else:
-            depth += 1
-    raise ValueError(f"no closing </{tag}> found for marker element")
-
-
-def inject_markers(html, locale, data):
-    """Set content/attributes of every data-i18n marker to the locale values.
-    Duplicate markers (desktop + mobile nav) are all replaced."""
-    edits = []
-    for m in re.finditer(r'data-i18n="([^"]+)"', html):
-        key = m.group(1)
-        node = resolve(data, key)
-        shape = entry_shape(node)
-        if shape is None:
-            raise ValueError(f"marker {key!r}: unexpected YAML shape: {node!r}")
-        tag_start = html.rfind("<", 0, m.start())
-        tag_name = re.match(r"<([a-zA-Z][\w-]*)", html[tag_start:]).group(1)
-        open_end = find_tag_end(html, tag_start)
-        if shape == "html":
-            if tag_name in VOID_ELEMENTS:
-                raise ValueError(f"marker {key!r}: html mode on void <{tag_name}>")
-            if html[open_end - 2:open_end] == "/>":
-                raise ValueError(f"marker {key!r}: html mode on self-closed <{tag_name}>")
-            _, content_end = inner_span(html, open_end, tag_name)
-            edits.append((open_end, content_end, node[locale]))
-        else:
-            for attr, pair in node.items():
-                value = pair[locale]
-                # (?<![\w-]) prevents matching a suffix of a longer
-                # attribute name (e.g. "href" inside data-href="...").
-                am = re.search(r"(?<![\w-])" + re.escape(attr) + r'="[^"]*"',
-                               html[tag_start:open_end])
-                if am:
-                    edits.append((tag_start + am.start(), tag_start + am.end(),
-                                  f'{attr}="{value}"'))
-                else:
-                    edits.append((open_end - 1, open_end - 1,
-                                  f' {attr}="{value}"'))
-    for start, end, replacement in sorted(edits, key=lambda e: e[0], reverse=True):
-        html = html[:start] + replacement + html[end:]
-    return html
-
-
-def strip_markers(html):
-    """Remove marker attributes so they never leak into published output."""
-    return re.sub(r' data-i18n="[^"]*"', "", html)
+def build_ma_widgets(data, locale):
+    """ma_widgets JSON blob from structured YAML word pairs. animator.js
+    consumes it via JSON.parse, so the formatting itself is irrelevant."""
+    words = {k: pair[locale] for k, pair in data["ma_widgets"].items()}
+    return json.dumps({"words": words}, indent=2, ensure_ascii=False)
 
 
 def contact_languages(locale):
@@ -422,21 +342,23 @@ def build_jsonld(locale, data):
     return obj
 
 
-def fill_jsonld(html, locale, data):
-    block = ('    <script type="application/ld+json" id="seo-jsonld">\n'
-             + json.dumps(build_jsonld(locale, data), indent=2,
-                          ensure_ascii=False)
-             + "\n</script>")
-    return html.replace("{{jsonld}}", block)
+def jsonld_block(locale, data):
+    return ('    <script type="application/ld+json" id="seo-jsonld">\n'
+            + json.dumps(build_jsonld(locale, data), indent=2,
+                         ensure_ascii=False)
+            + "\n</script>")
 
 
-# Slots derived from paths.yaml (not from content/i18n.yaml).
+# One substitution engine for the whole template. Tags come in two flavors:
+# generator-provided (derived from paths.yaml, JSON-LD, ma_widgets) and
+# content leaves ({{tag}} -> the i18n.yaml value for the locale).
+TAG_RE = re.compile(r"\{\{([\w.-]+)\}\}")
 PATH_SLOTS = {"canonical", "og_url", "hreflang_links"}
+GENERATOR_SLOTS = PATH_SLOTS | {"jsonld", "ma_widgets"}
 
 
-def fill_slots(html, locale, data, paths, route):
-    """{{slot}} placeholders: meta.* keys map 1:1 (design.md); canonical /
-    og:url / hreflang alternates come from paths.yaml + this route."""
+def render(locale, data, template, paths, route):
+    """Single substitution pass over {{tag}} placeholders."""
     path_values = {
         "canonical": route_url(paths, route),
         "og_url": route_url(paths, route),
@@ -445,23 +367,20 @@ def fill_slots(html, locale, data, paths, route):
 
     def repl(m):
         name = m.group(1)
-        if name in PATH_SLOTS:
+        if name == "jsonld":
+            return jsonld_block(locale, data)
+        if name == "ma_widgets":
+            return build_ma_widgets(data, locale)
+        if name in path_values:
             return path_values[name]
-        return data["meta"][name][locale]
-    return re.sub(r"\{\{(\w+)\}\}", repl, html)
+        node = resolve(data, name)
+        if not is_leaf(node):
+            raise ValueError(f"tag {{{{{name}}}}}: not a content leaf: {node!r}")
+        return node[locale]
 
-
-def render(locale, data, template, paths, route):
-    """Full pipeline for one locale: JSON-LD, head slots, body markers, strip."""
-    html = fill_jsonld(template, locale, data)
-    html = fill_slots(html, locale, data, paths, route)
-    html = inject_markers(html, locale, data)
-    html = strip_markers(html)
-    leftover = re.findall(r"\{\{\w+\}\}", html)
-    if leftover:
-        raise ValueError(f"unfilled slots in {locale} output: {leftover}")
-    if "data-i18n=" in html:
-        raise ValueError(f"marker leaked into {locale} output")
+    html = TAG_RE.sub(repl, template)
+    if TAG_RE.search(html):
+        raise ValueError(f"unfilled {{tag}} in {locale} output")
     return html
 
 

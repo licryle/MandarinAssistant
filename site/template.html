@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{lang}}" dir="ltr">
+<html lang="{{meta.lang}}" dir="ltr">
   <head>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KPQLXQ7S"></script>
     <script>
@@ -16,8 +16,8 @@
     </script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
-    <title>{{title}}</title>
-    <meta name="description" content="{{description}}">
+    <title>{{meta.title}}</title>
+    <meta name="description" content="{{meta.description}}">
     <link href="/images/favicon.webp" rel="icon" media="(prefers-color-scheme: light)">
     <link href="/images/favicon.webp" rel="icon" media="(prefers-color-scheme: dark)">
     <link rel="apple-touch-icon" href="/images/apple-touch-icon.webp">
@@ -28,20 +28,20 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{og_url}}">
     <meta property="og:site_name" content="Mandarin Assistant HSK">
-    <meta property="og:locale" content="{{og_locale}}">
-    <meta property="og:title" content="{{og_title}}">
-    <meta property="og:description" content="{{og_description}}">
+    <meta property="og:locale" content="{{meta.og_locale}}">
+    <meta property="og:title" content="{{meta.og_title}}">
+    <meta property="og:description" content="{{meta.og_description}}">
     <meta property="og:image" content="https://mandarinassistant.com/images/og-image.webp">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="4800">
     <meta property="og:image:height" content="2520">
-    <meta property="og:image:alt" content="{{og_image_alt}}">
+    <meta property="og:image:alt" content="{{meta.og_image_alt}}">
     <!-- X -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{twitter_title}}">
-    <meta name="twitter:description" content="{{twitter_description}}">
+    <meta name="twitter:title" content="{{meta.twitter_title}}">
+    <meta name="twitter:description" content="{{meta.twitter_description}}">
     <meta name="twitter:image" content="https://mandarinassistant.com/images/og-image.webp">
-    <meta name="twitter:image:alt" content="{{twitter_image_alt}}">
+    <meta name="twitter:image:alt" content="{{meta.twitter_image_alt}}">
     <!-- Start of headStart -->
     <!-- End of headStart -->
     <meta name="robots" content="max-image-preview:large">
@@ -50,7 +50,7 @@
     <!-- End of headEnd -->
 {{jsonld}}
   </head>
-  <body><h1 data-seo-h1 class="sr-only" data-i18n="mandarin_assistant_hsk__offline_chinese_">Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards</h1>
+  <body><h1 data-seo-h1 class="sr-only">{{mandarin_assistant_hsk__offline_chinese_}}</h1>
     <!-- Start of bodyStart -->
     <!-- End of bodyStart -->
     <div id="main">
@@ -73,19 +73,19 @@
                 </div>
                 <div class="nav__menu" data-nav-menu>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#revise" data-i18n="review">Review</a>
+                    <a class="framer-text nav__link" href="#revise">{{review}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#analyse" data-i18n="analyze">Analyze</a>
+                    <a class="framer-text nav__link" href="#analyse">{{analyze}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#preparer" data-i18n="prepare">Prepare</a>
+                    <a class="framer-text nav__link" href="#preparer">{{prepare}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#témoignage" data-i18n="testimonials_text">Testimonials</a>
+                    <a class="framer-text nav__link" href="#témoignage">{{testimonials_text}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
@@ -95,11 +95,11 @@
                 </div>
                 <div class="nav__actions">
                   <div class="nav__locale"><button class="locale-switch" data-highlight="true" data-reset="button" tabindex="0">
-                    <a href="#" class="locale-switch__option locale-switch__option--active" data-i18n="classlocaleswitch__option_localeswitch__">
+                    <a href="{{locale_switch.en_href}}" class="{{locale_switch.en_class}}">
                       <div class="locale-switch__label" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text"><span class="framer-text">EN</span></p>
                       </div>
                     </a>
-                    <a href="/fr/" class="locale-switch__option" data-i18n="classlocaleswitch__option_hreffr">
+                    <a href="{{locale_switch.fr_href}}" class="{{locale_switch.fr_class}}">
                       <div class="locale-switch__label" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text"><span class="framer-text">FR</span></p>
                       </div>
                     </a></button>
@@ -119,7 +119,7 @@
                         </div>
                         <div class="btn__label-wrap">
                           <div class="btn__label">
-                            <div class="btn__text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                            <div class="btn__text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                             </div>
                           </div>
                         </div>
@@ -151,19 +151,19 @@
                 </div>
                 <div class="nav__menu" data-nav-menu>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#revise" data-i18n="review">Review</a>
+                    <a class="framer-text nav__link" href="#revise">{{review}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#analyse" data-i18n="analyze">Analyze</a>
+                    <a class="framer-text nav__link" href="#analyse">{{analyze}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#preparer" data-i18n="prepare">Prepare</a>
+                    <a class="framer-text nav__link" href="#preparer">{{prepare}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
-                    <a class="framer-text nav__link" href="#témoignage" data-i18n="testimonials_text">Testimonials</a>
+                    <a class="framer-text nav__link" href="#témoignage">{{testimonials_text}}</a>
                     </p>
                   </div>
                   <div class="nav__link-item" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">
@@ -173,11 +173,11 @@
                 </div>
                 <div class="nav__actions">
                   <div class="nav__locale"><button class="locale-switch" data-highlight="true" data-reset="button" tabindex="0">
-                    <a href="#" class="locale-switch__option locale-switch__option--active" data-i18n="classlocaleswitch__option_localeswitch__">
+                    <a href="{{locale_switch.en_href}}" class="{{locale_switch.en_class}}">
                       <div class="locale-switch__label" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text"><span class="framer-text">EN</span></p>
                       </div>
                     </a>
-                    <a href="/fr/" class="locale-switch__option" data-i18n="classlocaleswitch__option_hreffr">
+                    <a href="{{locale_switch.fr_href}}" class="{{locale_switch.fr_class}}">
                       <div class="locale-switch__label" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text"><span class="framer-text">FR</span></p>
                       </div>
                     </a></button>
@@ -197,7 +197,7 @@
                         </div>
                         <div class="btn__label-wrap">
                           <div class="btn__label">
-                            <div class="btn__text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                            <div class="btn__text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                             </div>
                           </div>
                         </div>
@@ -227,16 +227,16 @@
               <div class="hero__image-frame"><img decoding="async" width="512" height="512" src="/images/reviews/review-7.png" alt class="hero__image">
               </div>
             </div>
-            <div class="hero__reviews-caption" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto" data-i18n="used_every_month_by_over_1k_learners">Used every month by over 1K learners</p>
+            <div class="hero__reviews-caption" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">{{used_every_month_by_over_1k_learners}}</p>
               </div>
           </div>
           <div class="hero__intro">
             <div class="hero__heading">
               <div class="hero__title-line">
-                <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto" data-i18n="your_everyday">Your everyday</p>
+                <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto">{{your_everyday}}</p>
                 </div>
                 <div class="hero__title-row">
-                  <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto" data-i18n="mandarin">Mandarin</p>
+                  <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto">{{mandarin}}</p>
                   </div>
                   <div class="hero__glyph">
                     <div>
@@ -246,34 +246,14 @@
                   </div>
                 </div>
               </div>
-              <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto" data-i18n="assistant">Assistant</p>
+              <div class="hero__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--display" dir="auto">{{assistant}}</p>
               </div>
             </div>
             <div class="hero__body">
               <div>
                 <div class="hero__subtitle" data-framer-component-type="RichTextContainer">
                   <p class="framer-text type--body"
-                    dir="auto" data-i18n="a_dictionary_with_ocr_anki_flashcards_ev">
-
-                    <span class="reveal-word">A </span>
-                    <span class="reveal-word">dictionary, </span>
-                    <span class="reveal-word">with OCR, </span>
-                    <span class="reveal-word">Anki </span>
-                    <span class="reveal-word">flashcards, </span>
-                    <span class="reveal-word">everything </span>
-                    <span class="reveal-word">in one </span>
-                    <span class="reveal-word">place.</span>
-
-                    <br>
-
-                    <span class="reveal-word">Free, </span>
-                    <span class="reveal-word">offline </span>
-                    <span class="reveal-word">and </span>
-                    <span class="reveal-word">no  </span>
-                    <span class="reveal-word">account </span>
-                    <span class="reveal-word">required.</span>
-
-                  </p>
+                    dir="auto">{{a_dictionary_with_ocr_anki_flashcards_ev}}</p>
                 </div>
               </div>
               <div class="hero__cta"><a class="btn btn--solid" data-reset="button" href="https://mandarinassistant.com/download.html" target="_blank" rel="noopener">
@@ -293,7 +273,7 @@
                     </div>
                     <div class="btn__label-wrap">
                       <div class="btn__label">
-                        <div class="btn__text"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                        <div class="btn__text"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                           </div>
                       </div>
                     </div>
@@ -307,16 +287,16 @@
               <div class="ma-card">
                 <div class="vocab-card__inner-hero">
                   <svg class="vocab-card__svg" viewBox="0 0 1700 1200" aria-hidden="true"><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" fill="#fff" style="filter: drop-shadow(rgba(0, 0, 0, 0.14) 0px 2.666667cqw 6cqw);"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" fill="none" stroke="rgb(207, 207, 207)" stroke-width="3" stroke-linejoin="round"></path><g opacity="1"><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="21.428571428571427 978.5714285714286" stroke-dashoffset="-750.2714285674549"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="42.857142857142854 957.1428571428571" stroke-dashoffset="-728.8428571388835"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="64.28571428571429 935.7142857142857" stroke-dashoffset="-707.414285710312"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="85.71428571428571 914.2857142857143" stroke-dashoffset="-685.9857142817407"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="107.14285714285714 892.8571428571429" stroke-dashoffset="-664.5571428531692"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="128.57142857142858 871.4285714285714" stroke-dashoffset="-643.1285714245978"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="150 850" stroke-dashoffset="-621.6999999960263"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="171.42857142857142 828.5714285714286" stroke-dashoffset="-600.2714285674549"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="192.85714285714286 807.1428571428571" stroke-dashoffset="-578.8428571388835"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="214.28571428571428 785.7142857142858" stroke-dashoffset="-557.414285710312"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="235.71428571428572 764.2857142857142" stroke-dashoffset="-535.9857142817407"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="257.14285714285717 742.8571428571429" stroke-dashoffset="-514.5571428531691"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="278.57142857142856 721.4285714285714" stroke-dashoffset="-493.1285714245978"></path><path d="M395 335 L1325 335 Q1390 335 1400 400 L1498 1045 Q1505 1130 1420 1130 L275 1130 Q190 1130 198 1045 L318 400 Q328 335 395 335 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="300 700" stroke-dashoffset="-471.69999999602635"></path></g></svg>
-                  <div class="vocab-card__content-hero"><button class="ma-snd vocab-card__btn-left" type="button" data-action="next-word" aria-label="Next word" data-i18n="arialabelnext_word"><span>
+                  <div class="vocab-card__content-hero"><button class="ma-snd vocab-card__btn-left" type="button" data-action="next-word" aria-label="{{arialabelnext_word}}"><span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.66 6.34A8 8 0 1 0 20 12"></path><path d="M17.7 2.6v4h-4"></path></svg></span></button>
                     <div class="vocab-card__badge"><span class="ma-swap">HSK 1</span>
-                    </div><button class="ma-snd vocab-card__btn-right" type="button" data-action="play-audio" aria-label="Listen to pronunciation" data-i18n="arialabellisten_to_pronunciation"><span>
+                    </div><button class="ma-snd vocab-card__btn-right" type="button" data-action="play-audio" aria-label="{{arialabellisten_to_pronunciation}}"><span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5c0-.6.4-1 1-1h3.2L13 4.2c.5-.4 1.2 0 1.2.6v14.4c0 .6-.7 1-1.2.6l-5.3-4.3H4.5c-.6 0-1-.4-1-1z"></path><path class="ma-wave-1" d="M17 9.5c.9.7 1.4 1.5 1.4 2.5s-.5 1.8-1.4 2.5"></path><path class="ma-wave-2" d="M19.4 7c1.5 1.3 2.3 3 2.3 5s-.8 3.7-2.3 5"></path></svg></span></button>
                     <div class="vocab-card__pinyin"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(25.333333cqw) rotateX(14deg);"><span class="ma-swap">nǐ hǎo</span></span>
                     </div>
                     <div lang="zh-Hans" class="vocab-card__hanzi"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(34.666667cqw) rotateX(26deg);"><span class="ma-swap">你好</span></span>
                     </div>
-                    <div class="vocab-card__definition"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(17.333333cqw) rotateX(12deg);"><span class="ma-swap" data-i18n="hello">Hello</span></span>
+                    <div class="vocab-card__definition"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(17.333333cqw) rotateX(12deg);"><span class="ma-swap">{{hello}}</span></span>
                     </div>
                   </div>
                 </div>
@@ -402,9 +382,9 @@
                 </div>
               </div>
               <div class="features__body">
-                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto" data-i18n="all_in_one">ALL IN ONE</p>
+                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto">{{all_in_one}}</p>
                 </div>
-                <div class="features__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto" data-i18n="dictionary_lists_widgets_ocr_and_anki__a">Dictionary, lists, widgets, OCR and Anki — all in one app.</p>
+                <div class="features__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto">{{dictionary_lists_widgets_ocr_and_anki__a}}</p>
                 </div>
               </div>
             </div>
@@ -415,9 +395,9 @@
                 </div>
               </div>
               <div class="features__body">
-                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto" data-i18n="a_companion_not_a_teacher">A COMPANION, NOT A TEACHER</p>
+                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto">{{a_companion_not_a_teacher}}</p>
                 </div>
-                <div class="features__text features__text--wide" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto" data-i18n="it_supports_your_learning_without_dictat">It supports your learning without dictating how you learn.</p>
+                <div class="features__text features__text--wide" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto">{{it_supports_your_learning_without_dictat}}</p>
                 </div>
               </div>
             </div>
@@ -430,9 +410,9 @@
                 </div>
               </div>
               <div class="features__body">
-                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto" data-i18n="easy_to_use">EASY TO USE</p>
+                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto">{{easy_to_use}}</p>
                 </div>
-                <div class="features__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto" data-i18n="use_it_in_class_or_in_everyday_life_with">Use it in class or in everyday life, without any hassle.</p>
+                <div class="features__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto">{{use_it_in_class_or_in_everyday_life_with}}</p>
                 </div>
               </div>
             </div>
@@ -443,9 +423,9 @@
                 </div>
               </div>
               <div class="features__body">
-                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto" data-i18n="offline_no_account">OFFLINE, NO ACCOUNT</p>
+                <div class="features__label" data-framer-component-type="RichTextContainer"><p class="framer-text type--eyebrow" dir="auto">{{offline_no_account}}</p>
                 </div>
-                <div class="features__text features__text--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto" data-i18n="no_internet_connection_or_signup_require">No internet connection or sign-up required.</p>
+                <div class="features__text features__text--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-lg" dir="auto">{{no_internet_connection_or_signup_require}}</p>
                 </div>
               </div>
             </div>
@@ -455,10 +435,10 @@
           <div class="usecase__inner">
             <div class="usecase__header">
               <div>
-                <div class="usecase__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="a_tool_to_support_every_step_of_your_lea"><span>A</span> <span>tool</span> <span>to</span> <span>support</span> <span>every</span> <span>step</span> <span>of</span> <span>your</span> <span>learning</span> <span>journey.</span></h2>
+                <div class="usecase__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{a_tool_to_support_every_step_of_your_lea}}</h2>
                 </div>
               </div>
-              <div class="usecase__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="a_word_you_hear_a_text_you_come_across_a"><span></span> <span>A</span> <span>word</span> <span>you</span> <span>hear,</span> <span>a</span> <span>text</span> <span>you</span> <span>come</span> <span>across,</span> <span>an</span> <span>exam</span> <span>to</span> <span>prepare</span> <span>:</span> <span>here’s</span> <span>what</span> <span>you</span> <span>can</span> <span>do</span> <span>with</span> <span>the</span> <span>app.</span></p>
+              <div class="usecase__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{a_word_you_hear_a_text_you_come_across_a}}</p>
               </div>
               <div class="usecase__cta"><a class="btn btn--solid" data-reset="button" href="https://mandarinassistant.com/download.html" target="_blank" rel="noopener">
                 <div class="btn__inner">
@@ -477,7 +457,7 @@
                     </div>
                     <div class="btn__label-wrap">
                       <div class="btn__label">
-                        <div class="btn__text"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                        <div class="btn__text"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                           </div>
                       </div>
                     </div>
@@ -549,16 +529,16 @@
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="review">Review</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{review}}</p>
                 </div>
-                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="review_your_mandarin_from_the_widget_or_">Review your Mandarin from the widget or with AnkiDroid flashcards on Android.</p>
+                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{review_your_mandarin_from_the_widget_or_}}</p>
                 </div>
               </div></a><a class="usecase__card--fit usecase__card" href="#analyse">
               <div class="usecase__preview" data-border="true">
                 <div class="usecase__image-frame"><img decoding="async" width="2720" height="2632" src="/images/background-2.png" alt class="usecase__image">
                 </div>
                 <div class="usecase__shot usecase__shot--analyse">
-                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-ocr.webp" alt="OCR analysis of Chinese text with pinyin and definitions in Mandarin Assistant" class="usecase__image usecase__image--cover" data-i18n="altocr_analysis_of_chinese_text_with_pin">
+                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-ocr.webp" alt="{{altocr_analysis_of_chinese_text_with_pin}}" class="usecase__image usecase__image--cover">
                   </div>
                 </div>
                 <div class="usecase__zoom" data-border="true">
@@ -569,7 +549,7 @@
                   </div>
                 </div>
                 <div class="usecase__hint">
-                  <div class="usecase__hint-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="pinch_to_zoom_in_or_out">Pinch to zoom in or out</span></p>
+                  <div class="usecase__hint-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{pinch_to_zoom_in_or_out}}</span></p>
                     </div>
                   <div data-framer-component-type="SVG" class="usecase__hint-icon usecase__icon" aria-hidden="true">
                     <div class="svgContainer">
@@ -579,23 +559,23 @@
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="analyze">Analyze</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{analyze}}</p>
                 </div>
-                <div class="usecase__text usecase__text--fixed" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="from_text_or_a_photo_the_app_separates_w">From text or a photo, the app separates words and displays pinyin to make studying easier.</p>
+                <div class="usecase__text usecase__text--fixed" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{from_text_or_a_photo_the_app_separates_w}}</p>
                 </div>
               </div></a><a class="usecase__card--stretch usecase__card" href="#preparer">
               <div class="usecase__preview" data-border="true">
                 <div class="usecase__image-frame"><img decoding="async" width="2720" height="2632" src="/images/background-2.png" alt class="usecase__image">
                 </div>
                 <div class="usecase__shot usecase__shot--prepare">
-                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/vocab-lists.webp" alt="HSK vocabulary lists and custom lists in Mandarin Assistant" class="usecase__image usecase__image--cover" data-i18n="althsk_vocabulary_lists_and_custom_lists">
+                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/vocab-lists.webp" alt="{{althsk_vocabulary_lists_and_custom_lists}}" class="usecase__image usecase__image--cover">
                   </div>
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="prepare">Prepare</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{prepare}}</p>
                 </div>
-                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="get_ready_for_any_situation_with_customi">Get ready for any situation with customizable words and lists.</p>
+                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{get_ready_for_any_situation_with_customi}}</p>
                 </div>
               </div></a>
             </div>
@@ -604,9 +584,9 @@
         <section class="revise" id="revise">
           <div class="revise__inner">
             <div class="revise__header">
-              <div class="revise__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="review_your_mandarin_with_a_widget_witho"><span>Review</span> <span>your</span> <span>Mandarin</span> <span>with</span> <span>a</span> <span>widget,</span> <span>without</span> <span>opening</span> <span>the</span> <span>app.</span></h2>
+              <div class="revise__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{review_your_mandarin_with_a_widget_witho}}</h2>
               </div>
-              <div class="revise__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="your_hsk_list_or_the_one_from_your_class"><span>Your</span> <span>HSK</span> <span>list</span> <span>or</span> <span>the</span> <span>one</span> <span>from</span> <span>your</span> <span>class,</span> <span>on</span> <span>your</span> <span>home</span> <span>screen.</span> <span>On</span> <span>iPhone,</span> <span>even</span> <span>before</span> <span>from</span> <span>unlocking.</span></p>
+              <div class="revise__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{your_hsk_list_or_the_one_from_your_class}}</p>
               </div>
             </div>
             <div class="revise__stage-wrap">
@@ -617,7 +597,7 @@
                   <div class="revise__glow">
                   </div>
                   <div class="revise__phone">
-                    <div class="revise__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/widget.webp" alt="Mandarin Assistant widget displaying a Chinese word, its pinyin and its definition" class="revise__image revise__image--cover" data-i18n="altmandarin_assistant_widget_displaying_">
+                    <div class="revise__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/widget.webp" alt="{{altmandarin_assistant_widget_displaying_}}" class="revise__image revise__image--cover">
                     </div>
                   </div>
                 </div>
@@ -662,9 +642,9 @@
                         <div class="revise__word-hanzi revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">剪刀</span></p>
                         </div>
                         <div class="revise__word-defs--scissors">
-                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="1_scissors">1. Scissors</span></p>
+                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{1_scissors}}</span></p>
                           </div>
-                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="2_to_cut">2. To cut</span></p>
+                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{2_to_cut}}</span></p>
                           </div>
                         </div>
                       </div>
@@ -694,7 +674,7 @@
                         <div class="revise__word-hanzi revise__word-hanzi--shampoo revise__word-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">洗发水</p>
                         </div>
                         <div class="revise__word-defs">
-                          <div class="revise__word-def revise__word-def--narrow revise__word-def--full revise__word-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="1_shampoo">1. Shampoo</p>
+                          <div class="revise__word-def revise__word-def--narrow revise__word-def--full revise__word-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{1_shampoo}}</p>
                           </div>
                         </div>
                       </div>
@@ -720,9 +700,9 @@
                         <div class="revise__word-hanzi revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">练习</span></p>
                         </div>
                         <div class="revise__word-defs">
-                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="1_to_practice">1. To practice</span></p>
+                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{1_to_practice}}</span></p>
                           </div>
-                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="2_to_train">2. To train</span></p>
+                          <div class="revise__word-def revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{2_to_train}}</span></p>
                           </div>
                         </div>
                       </div>
@@ -751,7 +731,7 @@
                       <div class="revise__word-stack--family">
                         <div class="revise__word-hanzi revise__word-hanzi--family revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                         </div>
-                        <div class="revise__word-def revise__word-def--narrow revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="family">Family</span></p>
+                        <div class="revise__word-def revise__word-def--narrow revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
                         </div>
                       </div>
                       <div class="revise__word-pinyin revise__word-pinyin--family revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">jiā tíng</span></p>
@@ -776,16 +756,16 @@
                 <div class="revise__widget">
                   <div class="vocab-card vocab-card--revise">
                     <div class="ma-card">
-                      <svg class="vocab-card__svg" viewBox="0 0 892 850" aria-hidden="true"><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" fill="none" stroke="rgb(207, 207, 207)" stroke-width="2.5" stroke-linejoin="round"></path><g opacity="1"><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="21.428571428571427 978.5714285714286" stroke-dashoffset="-750.0214285674549"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="42.857142857142854 957.1428571428571" stroke-dashoffset="-728.5928571388835"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="64.28571428571429 935.7142857142857" stroke-dashoffset="-707.164285710312"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="85.71428571428571 914.2857142857143" stroke-dashoffset="-685.7357142817407"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="107.14285714285714 892.8571428571429" stroke-dashoffset="-664.3071428531692"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="128.57142857142858 871.4285714285714" stroke-dashoffset="-642.8785714245978"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="150 850" stroke-dashoffset="-621.4499999960263"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="171.42857142857142 828.5714285714286" stroke-dashoffset="-600.0214285674549"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="192.85714285714286 807.1428571428571" stroke-dashoffset="-578.5928571388835"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="214.28571428571428 785.7142857142858" stroke-dashoffset="-557.164285710312"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="235.71428571428572 764.2857142857142" stroke-dashoffset="-535.7357142817407"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="257.14285714285717 742.8571428571429" stroke-dashoffset="-514.3071428531691"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="278.57142857142856 721.4285714285714" stroke-dashoffset="-492.8785714245978"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="300 700" stroke-dashoffset="-471.44999999602635"></path></g></svg><button class="ma-snd vocab-card__btn-left" type="button" data-action="next-word" aria-label="Next word" data-i18n="arialabelnext_word">
+                      <svg class="vocab-card__svg" viewBox="0 0 892 850" aria-hidden="true"><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" fill="none" stroke="rgb(207, 207, 207)" stroke-width="2.5" stroke-linejoin="round"></path><g opacity="1"><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="21.428571428571427 978.5714285714286" stroke-dashoffset="-750.0214285674549"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="42.857142857142854 957.1428571428571" stroke-dashoffset="-728.5928571388835"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="64.28571428571429 935.7142857142857" stroke-dashoffset="-707.164285710312"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="85.71428571428571 914.2857142857143" stroke-dashoffset="-685.7357142817407"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="107.14285714285714 892.8571428571429" stroke-dashoffset="-664.3071428531692"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="128.57142857142858 871.4285714285714" stroke-dashoffset="-642.8785714245978"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="150 850" stroke-dashoffset="-621.4499999960263"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="171.42857142857142 828.5714285714286" stroke-dashoffset="-600.0214285674549"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="192.85714285714286 807.1428571428571" stroke-dashoffset="-578.5928571388835"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="214.28571428571428 785.7142857142858" stroke-dashoffset="-557.164285710312"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="235.71428571428572 764.2857142857142" stroke-dashoffset="-535.7357142817407"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="257.14285714285717 742.8571428571429" stroke-dashoffset="-514.3071428531691"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="278.57142857142856 721.4285714285714" stroke-dashoffset="-492.8785714245978"></path><path d="M120 1.5 H772 A118.5 118.5 0 0 1 890.5 120 V730 A118.5 118.5 0 0 1 772 848.5 H120 A118.5 118.5 0 0 1 1.5 730 V120 A118.5 118.5 0 0 1 120 1.5 Z" pathLength="1000" fill="none" stroke="rgb(244, 71, 58)" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="300 700" stroke-dashoffset="-471.44999999602635"></path></g></svg><button class="ma-snd vocab-card__btn-left" type="button" data-action="next-word" aria-label="{{arialabelnext_word}}">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.66 6.34A8 8 0 1 0 20 12"></path><path d="M17.7 2.6v4h-4"></path></svg></button>
                       <div class="vocab-card__badge"><span class="ma-swap"></span>
-                      </div><button class="ma-snd vocab-card__btn-right" type="button" data-action="play-audio" aria-label="Listen to pronunciation" data-i18n="arialabellisten_to_pronunciation">
+                      </div><button class="ma-snd vocab-card__btn-right" type="button" data-action="play-audio" aria-label="{{arialabellisten_to_pronunciation}}">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5c0-.6.4-1 1-1h3.2L13 4.2c.5-.4 1.2 0 1.2.6v14.4c0 .6-.7 1-1.2.6l-5.3-4.3H4.5c-.6 0-1-.4-1-1z"></path><path class="ma-wave-1" d="M17 9.5c.9.7 1.4 1.5 1.4 2.5s-.5 1.8-1.4 2.5"></path><path class="ma-wave-2" d="M19.4 7c1.5 1.3 2.3 3 2.3 5s-.8 3.7-2.3 5"></path></svg></button>
                       <div class="vocab-card__pinyin"><span class="ma-swap">xǐ jiǎn chuī </span>
                       </div>
                       <div lang="zh-Hans" class="vocab-card__hanzi"><span class="ma-swap">洗剪吹</span>
                       </div>
-                      <div class="vocab-card__definition"><span class="ma-swap" data-i18n="shampoo_haircut_and_blowdry">Shampoo, haircut and blow-dry</span>
+                      <div class="vocab-card__definition"><span class="ma-swap">{{shampoo_haircut_and_blowdry}}</span>
                       </div>
                       <audio src="/audio/xi-jian-chui.webm" preload="auto">
                       </audio>
@@ -817,11 +797,11 @@
             <div class="showcase__copy">
               <div class="showcase__copy--start">
                 <div>
-                  <div class="showcase__heading" data-framer-component-type="RichTextContainer"><h3 class="framer-text type--subtitle" dir="auto" data-i18n="hsk_lists_or_your_own"><span class="reveal-word">HSK</span> <span class="reveal-word">lists</span> <span class="reveal-word">or</span> <span class="reveal-word">your</span> <span class="reveal-word">own.</span></h3>
+                  <div class="showcase__heading" data-framer-component-type="RichTextContainer"><h3 class="framer-text type--subtitle" dir="auto">{{hsk_lists_or_your_own}}</h3>
                   </div>
                 </div>
                 <div>
-                  <div class="showcase__subtitle showcase__subtitle--linked" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="start_with_predefined_hsk_lists_or_creat"><span class="reveal-word">Start</span> <span class="reveal-word">with</span> <span class="reveal-word">Predefined</span> <span class="reveal-word">HSK</span> <span class="reveal-word">lists,</span> <span class="reveal-word">or</span> <span class="reveal-word">create</span> <span class="reveal-word">your</span> <span class="reveal-word">own</span> <span class="reveal-word">:</span> <span class="reveal-word">the</span> <span class="reveal-word">vocabulary</span> <span class="reveal-word">from</span> <span class="reveal-word">your</span> <span class="reveal-word">class,</span> <span class="reveal-word">a</span> <span class="reveal-word">conversation</span> <span class="reveal-word">to</span> <span class="reveal-word">prepare,</span> <span class="reveal-word">a</span> <span class="reveal-word">trip.</span></p>
+                  <div class="showcase__subtitle showcase__subtitle--linked" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{start_with_predefined_hsk_lists_or_creat}}</p>
                   </div>
                 </div>
               </div>
@@ -834,14 +814,12 @@
               <div class="showcase__copy--start">
                 <div class="showcase__copy--stretch">
                   <div class="showcase__heading-wrap">
-                    <div class="showcase__heading showcase__heading--full" data-framer-component-type="RichTextContainer"><h3 class="framer-text type--subtitle" dir="auto" data-i18n="your_lists_go_straight_to_anki"><span class="reveal-word">Your</span> <span class="reveal-word">lists</span> <span class="reveal-word">go</span> <span class="reveal-word">straight</span> <span class="reveal-word">to</span> <span class="reveal-word">Anki.</span></h3>
+                    <div class="showcase__heading showcase__heading--full" data-framer-component-type="RichTextContainer"><h3 class="framer-text type--subtitle" dir="auto">{{your_lists_go_straight_to_anki}}</h3>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <div class="showcase__subtitle" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="sync_your_lists_with_ankidroid__the_goto"><span class="reveal-word">Sync</span> <span class="reveal-word">your</span> <span class="reveal-word">lists</span> <span class="reveal-word">with</span> <span class="reveal-word"></span>
-                    <a class="framer-text" href="https://play.google.com/store/apps/details?id=com.ichi2.anki&amp;hl=en&amp;pli=1" target="_blank" rel="noopener noreferrer"><span class="framer-text"><span class="reveal-word">AnkiDroid</span></span></a>
-                    <span class="reveal-word">,</span> <span class="reveal-word">the</span> <span class="reveal-word">go-to</span> <span class="reveal-word">app</span> <span class="reveal-word">for</span> <span class="reveal-word">flashcards,</span> <span class="reveal-word">and</span> <span class="reveal-word">review</span> <span class="reveal-word">vocabulary</span> <span class="reveal-word">using</span> <span class="reveal-word">spaced</span> <span class="reveal-word">repetition.</span></p>
+                  <div class="showcase__subtitle" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{sync_your_lists_with_ankidroid__the_goto}}</p>
                   </div>
                 </div>
               </div>
@@ -850,7 +828,7 @@
               <div class="showcase__image-frame"><img decoding="async" width="2720" height="2632" src="/images/background-2.png" alt>
               </div>
               <div class="showcase__float">
-                <div class="showcase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/anki-sync.webp" alt="Mandarin Assistant vocabulary synced with AnkiDroid" class="showcase__image showcase__image--cover" data-i18n="altmandarin_assistant_vocabulary_synced_">
+                <div class="showcase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/anki-sync.webp" alt="{{altmandarin_assistant_vocabulary_synced_}}" class="showcase__image showcase__image--cover">
                 </div>
               </div>
             </div>
@@ -859,9 +837,9 @@
         <section class="analyse" id="analyse">
           <div class="analyse__inner">
             <div class="analyse__header">
-              <div class="analyse__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="analyze_any_photo_or_text"><span>Analyze</span> <span>any</span> <span>photo</span> <span>or</span> <span>text</span></h2>
+              <div class="analyse__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{analyze_any_photo_or_text}}</h2>
               </div>
-              <div class="analyse__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="take_or_share_a_photo_mandarin_assistant"><span>Take</span> <span>or</span> <span>share</span> <span>a</span> <span>photo.</span> <span>Mandarin</span> <span>Assistant</span> <span>lets</span> <span>you</span> <span>separate</span> <span>words,</span> <span>display</span> <span>the</span> <span>pinyins</span> <span>to</span> <span>easily</span> <span>study</span></p>
+              <div class="analyse__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{take_or_share_a_photo_mandarin_assistant}}</p>
               </div>
             </div>
             <div class="analyse__stage" data-border="true">
@@ -880,15 +858,15 @@
                     </div><img class="phone-widget__poster" src="/images/fr/video-poster-2.png" alt="" draggable="false">
                   </div>
                   <div data-video-sync="1" class="analyse__phone__popup-1">
-                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr" data-i18n="share_text_or_a_photo_or_take_a_picture_">Share text or a photo, or take a picture of Chinese text directly.</p>
+                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr">{{share_text_or_a_photo_or_take_a_picture_}}</p>
                       </div>
                   </div>
                   <div data-video-sync="2" class="analyse__phone__popup-2">
-                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr" data-i18n="study_with_ease_words_are_separated_piny">Study with ease: words are separated, pinyin is displayed, and you can tap any word to see its definition.</p>
+                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr">{{study_with_ease_words_are_separated_piny}}</p>
                       </div>
                   </div>
                   <div data-video-sync="3" class="analyse__phone__popup-3">
-                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr" data-i18n="go_deeper_with_synonyms_usage_notes_and_">Go deeper with synonyms, usage notes and examples, which you can explore in the same way.</p>
+                    <div class="analyse__caption-text" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="ltr">{{go_deeper_with_synonyms_usage_notes_and_}}</p>
                       </div>
                   </div>
                 </div>
@@ -898,9 +876,9 @@
         </section>
         <section class="preparer" id="preparer">
           <div class="preparer__inner">
-            <div class="preparer__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="prepare_any_situation_with_your_own_cust"><span>Prepare</span> <span>any</span> <span>situation</span> <span>with</span> <span>your</span> <span>own</span> <span>custom</span> <span>word</span> <span>lists</span></h2>
+            <div class="preparer__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{prepare_any_situation_with_your_own_cust}}</h2>
             </div>
-            <div class="preparer__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="hsk_lists_or_the_one_from_your_class_on_"><span>HSK</span> <span>lists</span> <span>or</span> <span>the</span> <span>one</span> <span>from</span> <span>your</span> <span>class,</span> <span>on</span> <span>your</span> <span>home</span> <span>screen.</span> <span>On</span> <span>iPhone,</span> <span>even</span> <span>before</span> <span>from</span> <span>unlocking.</span></p>
+            <div class="preparer__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{hsk_lists_or_the_one_from_your_class_on_}}</p>
             </div>
           </div>
           <div class="preparer__stage">
@@ -911,27 +889,27 @@
                 <div class="preparer__phone-frame preparer__phone-frame--highlight">
                   <div class="preparer__phone-content">
                     <div class="preparer__step--1">
-                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto" data-i18n="look_up_any_word">Look up any word</h4>
+                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto">{{look_up_any_word}}</h4>
                       </div>
-                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="search_by_pinyin_english_or_simplified_c">Search by pinyin, English or Simplified Chinese. You can also share selected text from another app.</p>
+                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{search_by_pinyin_english_or_simplified_c}}</p>
                       </div>
                     </div>
                     <div class="preparer__step--2">
-                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto" data-i18n="in_english_spanish_french_or_hsk_3_chine">In English, Spanish, French or HSK 3 Chinese</h4>
+                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto">{{in_english_spanish_french_or_hsk_3_chine}}</h4>
                       </div>
-                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="learn_mandarin_in_your_own_language_or_d">Learn Mandarin in your own language, or directly in HSK 3-level equivalent Chinese.</p>
+                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{learn_mandarin_in_your_own_language_or_d}}</p>
                       </div>
                     </div>
                     <div class="preparer__step--3">
-                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto" data-i18n="annotate_words_or_add_new_ones">Annotate words or add new ones</h4>
+                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto">{{annotate_words_or_add_new_ones}}</h4>
                       </div>
-                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="add_your_own_notes_or_expressions_that_a">Add your own notes or expressions that are missing from the dictionary.</p>
+                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{add_your_own_notes_or_expressions_that_a}}</p>
                       </div>
                     </div>
                     <div class="preparer__step--4">
-                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto" data-i18n="add_to_list">Add to list</h4>
+                      <div class="preparer__step-title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto">{{add_to_list}}</h4>
                       </div>
-                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="the_app_lets_you_add_your_own_notes_to_a">The app lets you add your own notes to a word or add an expression to the dictionary.</p>
+                      <div class="preparer__step-body" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{the_app_lets_you_add_your_own_notes_to_a}}</p>
                       </div>
                     </div>
                   </div>
@@ -987,9 +965,9 @@
                 <div class="telecharger__image-frame"><img decoding="async" loading="lazy" width="2760" height="1670" src="/images/background.png" alt>
                 </div>
                 <div class="download__copy">
-                  <div class="download__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="download_your_every_day_mandarin_learnin"><span>Download</span> <span>your</span> <span>every</span> <span>day</span> <span>Mandarin</span> <span>learning</span> <span>companion.</span></h2>
+                  <div class="download__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{download_your_every_day_mandarin_learnin}}</h2>
                   </div>
-                  <div class="download__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="install_the_app_choose_your_list_and_add"><span>Install</span> <span>the</span> <span>app,</span> <span>choose</span> <span>your</span> <span>list</span> <span>and</span> <span>add</span> <span>it</span> <span>to</span> <span>your</span> <span>home</span> <span>screen.</span></p>
+                  <div class="download__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{install_the_app_choose_your_list_and_add}}</p>
                   </div>
                   <div class="download__cta"><a class="btn btn--solid" data-reset="button" href="https://mandarinassistant.com/download.html" target="_blank" rel="noopener">
                     <div class="btn__inner">
@@ -1008,7 +986,7 @@
                         </div>
                         <div class="btn__label-wrap">
                           <div class="btn__label">
-                            <div class="btn__text"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                            <div class="btn__text"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                             </div>
                           </div>
                         </div>
@@ -1022,7 +1000,7 @@
                   <div class="download__phone-bg">
                   </div>
                   <div class="download__phone-frame">
-                    <div class="telecharger__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-text.webp" alt="Analysis of Chinese text with pinyin and definitions in Mandarin Assistant" class="telecharger__image--cover" data-i18n="altanalysis_of_chinese_text_with_pinyin_">
+                    <div class="telecharger__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-text.webp" alt="{{altanalysis_of_chinese_text_with_pinyin_}}" class="telecharger__image--cover">
                     </div>
                   </div>
                   <div class="download__phone-content">
@@ -1072,7 +1050,7 @@
                     <div class="download__float-content--2">
                       <div class="download__float-text--2" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">练习</span></p>
                       </div>
-                      <div class="download__float-text--3" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_practice">To practice</span></p>
+                      <div class="download__float-text--3" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_practice}}</span></p>
                       </div>
                     </div>
                     <div class="download__float-text--4" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">lián xì&nbsp;</span></p>
@@ -1111,9 +1089,9 @@
         </section>
         <section class="testimonials" id="témoignage">
           <div class="testimonials__header">
-            <div class="testimonials__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="testimonials_heading"><span>What</span> <span>learners</span> <br class="framer-text"><span>say</span> <span>about</span> <span>it.</span></h2>
+            <div class="testimonials__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{testimonials_heading}}</h2>
             </div>
-            <div class="testimonials__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="testimonials_subtitle"><span>4,8</span> <span>★</span> <span>on</span> <span>Google</span> <span>Play,</span> <span>with</span> <span>reviews</span> <span>left</span> <span>by</span> <span>real</span> <span>users.</span></p>
+            <div class="testimonials__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{testimonials_subtitle}}</p>
             </div>
           </div>
           <div class="testimonials__ticker">
@@ -1124,7 +1102,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Christine</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="its_a_great_idea_to_offer_widgets_with_v">It's a great idea to offer widgets with vocabulary organized by HSK level. Thank you.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{its_a_great_idea_to_offer_widgets_with_v}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Sep 2, 2026, 12:33</p>
                       </div>
@@ -1140,7 +1118,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Pawzzs</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="im_the_very_first_to_leave_a_review_i_lo">I'm the very first to leave a review! I love your app.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{im_the_very_first_to_leave_a_review_i_lo}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Oct 1, 2025, 19:05</p>
                       </div>
@@ -1156,7 +1134,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Tajana</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="brilliant_userfriendly_practical_and_com">Brilliant! User-friendly, practical and comprehensive. Perfect for learning and aderstanding with customizable lists.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{brilliant_userfriendly_practical_and_com}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 17, 2025, 19:24</p>
                       </div>
@@ -1172,7 +1150,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Rose</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="this_is_a_really_great_app_that_will_hel">This is a really great app that will help me a lot.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{this_is_a_really_great_app_that_will_hel}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 5, 2026, 18:30</p>
                       </div>
@@ -1188,7 +1166,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Viroj</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="a_good_app_for_anyone_preparing_for_the_">A good app for anyone preparing for the HSK.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{a_good_app_for_anyone_preparing_for_the_}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Sep 11, 2025, 13:19</p>
                       </div>
@@ -1204,7 +1182,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Dani</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="this_is_a_really_great_app_that_will_hel_2">This is a really great app that will help me a lot. I'm so happy with it.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{this_is_a_really_great_app_that_will_hel_2}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 5, 2026, 18:30</p>
                       </div>
@@ -1220,7 +1198,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Leo</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="very_useful_someone_recommended_this_app">Very useful. Someone recommended this app to me on Reddit. I love it.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{very_useful_someone_recommended_this_app}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">May 6, 2026, 23:23</p>
                       </div>
@@ -1236,7 +1214,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Chiao</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="a_very_handy_tool_for_looking_up_vocabul">A very handy tool for looking up vocabulary in English and Chinese. Thank you ^-^</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{a_very_handy_tool_for_looking_up_vocabul}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 17, 2025, 19:24</p>
                       </div>
@@ -1256,7 +1234,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Chiao</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="a_very_handy_tool_for_looking_up_vocabul">A very handy tool for looking up vocabulary in English and Chinese. Thank you ^-^</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{a_very_handy_tool_for_looking_up_vocabul}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 17, 2025, 19:24</p>
                       </div>
@@ -1272,7 +1250,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Dani</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="this_is_a_really_great_app_that_will_hel_2">This is a really great app that will help me a lot. I'm so happy with it.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{this_is_a_really_great_app_that_will_hel_2}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 5, 2026, 18:30</p>
                       </div>
@@ -1288,7 +1266,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Viroj</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="a_good_app_for_anyone_preparing_for_the_">A good app for anyone preparing for the HSK.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{a_good_app_for_anyone_preparing_for_the_}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Sep 11, 2025, 13:19</p>
                       </div>
@@ -1304,7 +1282,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Leo</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="very_useful_someone_recommended_this_app">Very useful. Someone recommended this app to me on Reddit. I love it.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{very_useful_someone_recommended_this_app}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">May 6, 2026, 23:23</p>
                       </div>
@@ -1320,7 +1298,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Christine</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="its_a_great_idea_to_offer_widgets_with_v">It's a great idea to offer widgets with vocabulary organized by HSK level. Thank you.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{its_a_great_idea_to_offer_widgets_with_v}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Sep 2, 2026, 12:33</p>
                       </div>
@@ -1336,7 +1314,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Tajana</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="brilliant_userfriendly_practical_and_com">Brilliant! User-friendly, practical and comprehensive. Perfect for learning and aderstanding with customizable lists.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{brilliant_userfriendly_practical_and_com}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 17, 2025, 19:24</p>
                       </div>
@@ -1352,7 +1330,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Pawzzs</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="im_the_very_first_to_leave_a_review_i_lo">I'm the very first to leave a review! I love your app.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{im_the_very_first_to_leave_a_review_i_lo}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Oct 1, 2025, 19:05</p>
                       </div>
@@ -1368,7 +1346,7 @@
                     <div class="testimonials__card">
                       <div class="testimonials__name" data-framer-component-type="RichTextContainer"><p class="framer-text type--author" dir="auto">Rose</p>
                       </div>
-                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto" data-i18n="this_is_a_really_great_app_that_will_hel">This is a really great app that will help me a lot.</p>
+                      <div class="testimonials__quote" data-framer-component-type="RichTextContainer"><p class="framer-text type--quote" dir="auto">{{this_is_a_really_great_app_that_will_hel}}</p>
                       </div>
                       <div class="testimonials__date" data-framer-component-type="RichTextContainer"><p class="framer-text type--meta" dir="auto">Aug 5, 2026, 18:30</p>
                       </div>
@@ -1388,9 +1366,9 @@
         <section class="faq" id="faq">
           <div class="faq__inner">
             <div class="faq__header">
-              <div class="faq__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="what_learners_are_asking_the_most"><span>What</span> <span>learners</span> <span>are</span> <span>asking</span> <span>the</span> <span>most.</span></h2>
+              <div class="faq__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{what_learners_are_asking_the_most}}</h2>
               </div>
-              <div class="faq__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="answers_to_the_most_commonly_asked_quest"><span>Answers</span> <span>to</span> <span>the</span> <span>most</span> <span>commonly</span> <span>asked</span> <span>questions</span> <span>by</span> <span>learners.</span></p>
+              <div class="faq__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{answers_to_the_most_commonly_asked_quest}}</p>
               </div>
             </div>
             <div class="faq__list">
@@ -1400,7 +1378,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q1">Can I use Mandarin Assistant offline?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q1}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1409,7 +1387,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a1">Yes. Mandarin Assistant works quickly and offline: search, save and review vocabulary without an internet connection. Only optional Google Drive backups require an internet connection.</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a1}}</p>
                           </div>
                       </div>
                     </div>
@@ -1420,7 +1398,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q2">What happens when I change phones?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q2}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1429,7 +1407,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a2">Mandarin Assistant includes a backup feature, either locally or to Google Drive. It also makes it easy to transfer your notes and lists to another device or share them with a friend!</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a2}}</p>
                           </div>
                       </div>
                     </div>
@@ -1440,7 +1418,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q3">Does Mandarin Assistant access my information?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q3}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1449,7 +1427,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a3">No. Mandarin Assistant runs entirely on your device unless you choose to back up to Google Drive. However, it collects an anonymous usage report to help improve the app. This report is limited to actions performed or crashes, the type of phone, and country. For more information, see our privacy policy or review the source code — everything is fully transparent.</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a3}}</p>
                           </div>
                       </div>
                     </div>
@@ -1460,7 +1438,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q4">Where do the dictionary definitions come from?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q4}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1469,7 +1447,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a4">The English definitions come from the world’s most widely used open-source dictionary, CC-CEDict, licensed under Creative Commons BY-SA 4.0. The French definitions are 40% sourced from the open-source CFDict dictionary, licensed under Creative Commons BY-SA 3.0, and 60% generated by an LLM. HSK Level 3 definitions, collocations, examples, antonyms and synonyms were generated locally by an LLM, primarily Qwen 3.8B.</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a4}}</p>
                           </div>
                       </div>
                     </div>
@@ -1480,7 +1458,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q5">What should I do if I find a bug, an error, or have a suggestion?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q5}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1489,7 +1467,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a5">Contact us directly at support@vertex8.net</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a5}}</p>
                           </div>
                       </div>
                     </div>
@@ -1500,7 +1478,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q6">How much does it cost?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q6}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1509,7 +1487,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a6">The app is free on Android, as Google does not charge an annual fee. However, it is the result of countless nights of passionate work, and donations are welcome. On iOS, the price is modest — around USD 2.00 — to help cover Apple's USD 100 annual fee.</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a6}}</p>
                           </div>
                       </div>
                     </div>
@@ -1520,7 +1498,7 @@
                     <div class="faq__body">
                       <div class="faq__question">
                         <div class="faq__question-main">
-                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text" data-i18n="faq.q7">Can I use Mandarin Assistant on my computer?</h3>
+                          <div class="faq__question-text" data-framer-component-type="RichTextContainer"><h3 dir="auto" class="framer-text">{{faq.q7}}</h3>
                             </div>
                         </div><button class="faq__toggle" data-reset="button">
                         <div class="faq__bar--h">
@@ -1529,7 +1507,7 @@
                         </div></button>
                       </div>
                       <div class="faq__answer">
-                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text" data-i18n="faq.a7">For now, Mandarin Assistant is only supported on Android and iOS. Emulators or screen mirroring may help you work aroad this limitation, but they are not officially supported.</p>
+                        <div class="faq__answer-text" data-framer-component-type="RichTextContainer"><p dir="auto" class="framer-text">{{faq.a7}}</p>
                           </div>
                       </div>
                     </div>
@@ -1543,10 +1521,10 @@
           <div class="usecase__inner">
             <div class="usecase__header">
               <div>
-                <div class="usecase__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto" data-i18n="a_tool_to_support_every_step_of_your_lea"><span>A</span> <span>tool</span> <span>to</span> <span>support</span> <span>every</span> <span>step</span> <span>of</span> <span>your</span> <span>learning</span> <span>journey.</span></h2>
+                <div class="usecase__heading" data-framer-component-type="RichTextContainer"><h2 class="framer-text type--title" dir="auto">{{a_tool_to_support_every_step_of_your_lea}}</h2>
                 </div>
               </div>
-              <div class="usecase__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto" data-i18n="a_word_you_hear_a_text_you_come_across_a"><span></span> <span>A</span> <span>word</span> <span>you</span> <span>hear,</span> <span>a</span> <span>text</span> <span>you</span> <span>come</span> <span>across,</span> <span>an</span> <span>exam</span> <span>to</span> <span>prepare</span> <span>:</span> <span>here’s</span> <span>what</span> <span>you</span> <span>can</span> <span>do</span> <span>with</span> <span>the</span> <span>app.</span></p>
+              <div class="usecase__subtitle" data-framer-component-type="RichTextContainer"><p class="framer-text type--body" dir="auto">{{a_word_you_hear_a_text_you_come_across_a}}</p>
               </div>
               <div class="usecase__cta"><a class="btn btn--solid" data-reset="button" href="https://mandarinassistant.com/download.html" target="_blank" rel="noopener">
                 <div class="btn__inner">
@@ -1565,7 +1543,7 @@
                     </div>
                     <div class="btn__label-wrap">
                       <div class="btn__label">
-                        <div class="btn__text"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                        <div class="btn__text"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                           </div>
                       </div>
                     </div>
@@ -1637,16 +1615,16 @@
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="review">Review</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{review}}</p>
                 </div>
-                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="review_your_mandarin_from_the_widget_or_">Review your Mandarin from the widget or with AnkiDroid flashcards on Android.</p>
+                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{review_your_mandarin_from_the_widget_or_}}</p>
                 </div>
               </div></a><a class="usecase__card--fit usecase__card" href="#analyse">
               <div class="usecase__preview" data-border="true">
                 <div class="usecase__image-frame"><img decoding="async" width="2720" height="2632" src="/images/background-2.png" alt class="usecase__image">
                 </div>
                 <div class="usecase__shot usecase__shot--analyse">
-                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-ocr.webp" alt="OCR analysis of Chinese text with pinyin and definitions in Mandarin Assistant" class="usecase__image usecase__image--cover" data-i18n="altocr_analysis_of_chinese_text_with_pin">
+                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/analyse-ocr.webp" alt="{{altocr_analysis_of_chinese_text_with_pin}}" class="usecase__image usecase__image--cover">
                   </div>
                 </div>
                 <div class="usecase__zoom" data-border="true">
@@ -1657,7 +1635,7 @@
                   </div>
                 </div>
                 <div class="usecase__hint">
-                  <div class="usecase__hint-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="pinch_to_zoom_in_or_out">Pinch to zoom in or out</span></p>
+                  <div class="usecase__hint-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{pinch_to_zoom_in_or_out}}</span></p>
                     </div>
                   <div data-framer-component-type="SVG" class="usecase__hint-icon usecase__icon" aria-hidden="true">
                     <div class="svgContainer">
@@ -1667,23 +1645,23 @@
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="analyze">Analyze</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{analyze}}</p>
                 </div>
-                <div class="usecase__text usecase__text--fixed" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="from_text_or_a_photo_the_app_separates_w">From text or a photo, the app separates words and displays pinyin to make studying easier.</p>
+                <div class="usecase__text usecase__text--fixed" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{from_text_or_a_photo_the_app_separates_w}}</p>
                 </div>
               </div></a><a class="usecase__card--stretch usecase__card" href="#preparer">
               <div class="usecase__preview" data-border="true">
                 <div class="usecase__image-frame"><img decoding="async" width="2720" height="2632" src="/images/background-2.png" alt class="usecase__image">
                 </div>
                 <div class="usecase__shot usecase__shot--prepare">
-                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/vocab-lists.webp" alt="HSK vocabulary lists and custom lists in Mandarin Assistant" class="usecase__image usecase__image--cover" data-i18n="althsk_vocabulary_lists_and_custom_lists">
+                  <div class="usecase__image-frame"><img decoding="async" loading="lazy" width="1728" height="3524" src="/images/fr/vocab-lists.webp" alt="{{althsk_vocabulary_lists_and_custom_lists}}" class="usecase__image usecase__image--cover">
                   </div>
                 </div>
               </div>
               <div class="usecase__copy">
-                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto" data-i18n="prepare">Prepare</p>
+                <div class="usecase__title" data-framer-component-type="RichTextContainer"><p class="framer-text type--card-title" dir="auto">{{prepare}}</p>
                 </div>
-                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto" data-i18n="get_ready_for_any_situation_with_customi">Get ready for any situation with customizable words and lists.</p>
+                <div class="usecase__text" data-framer-component-type="RichTextContainer"><p class="framer-text type--body-sm" dir="auto">{{get_ready_for_any_situation_with_customi}}</p>
                 </div>
               </div></a>
             </div>
@@ -1695,7 +1673,7 @@
               <div class="footer__main">
                 <div class="footer__brand">
                   <div class="footer__title-wrap">
-                    <div class="footer__title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto" data-i18n="your_pocket_companion_for_learning_manda">Your pocket companion for learning Mandarin.</h4>
+                    <div class="footer__title" data-framer-component-type="RichTextContainer"><h4 class="framer-text type--heading" dir="auto">{{your_pocket_companion_for_learning_manda}}</h4>
                     </div>
                   </div>
                   <div class="footer__brand-row">
@@ -1721,7 +1699,7 @@
                             </div>
                             <div class="btn__label-wrap">
                               <div class="btn__label">
-                                <div class="btn__text"><p class="framer-text"><span class="framer-text" data-i18n="download">Download</span></p>
+                                <div class="btn__text"><p class="framer-text"><span class="framer-text">{{download}}</span></p>
                                 </div>
                               </div>
                             </div>
@@ -1737,11 +1715,11 @@
                     </div>
                     <div class="footer__link-list footer__link-list--grow">
                       <div class="footer__link footer__link--block" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">
-                        <a class="framer-text" href="#cas-d-usage" data-i18n="use_cases">Use cases</a>
+                        <a class="framer-text" href="#cas-d-usage">{{use_cases}}</a>
                         </p>
                       </div>
                       <div class="footer__link" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">
-                        <a class="framer-text" href="#témoignage" data-i18n="testimonials_text">Testimonials</a>
+                        <a class="framer-text" href="#témoignage">{{testimonials_text}}</a>
                         </p>
                       </div>
                       <div class="footer__link footer__link--block" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">
@@ -1751,13 +1729,13 @@
                     </div>
                   </div>
                   <div class="footer__link-column">
-                    <div class="footer__link-label" data-framer-component-type="RichTextContainer"><p class="framer-text type--group-title" dir="auto" data-i18n="legal">Legal</p>
+                    <div class="footer__link-label" data-framer-component-type="RichTextContainer"><p class="framer-text type--group-title" dir="auto">{{legal}}</p>
                     </div>
                     <div class="footer__link-list">
-                      <div class="footer__link footer__link--block" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto" data-i18n="legal_notice">Legal notice</p>
+                      <div class="footer__link footer__link--block" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">{{legal_notice}}</p>
                       </div>
                       <div class="footer__link" data-framer-component-type="RichTextContainer"><p class="framer-text type--caption" dir="auto">
-                        <a class="framer-text" href="https://vertex8.net/mandarin-assistant.html" target="_blank" rel="noopener noreferrer" data-i18n="privacy_policy">Privacy policy</a>
+                        <a class="framer-text" href="https://vertex8.net/mandarin-assistant.html" target="_blank" rel="noopener noreferrer">{{privacy_policy}}</a>
                         </p>
                       </div>
                     </div>
@@ -1784,7 +1762,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="family">Family</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1812,7 +1790,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="hello">Hello</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1840,7 +1818,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="hello">Hello</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1868,7 +1846,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi footer__word-hanzi--compact" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">练习</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_practice">To practice</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_practice}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1896,7 +1874,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">练习</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_practice">To practice</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_practice}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1934,7 +1912,7 @@
                     <div class="revise__word-stack--practice">
                       <div class="revise__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">去</span></p>
                       </div>
-                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_go">To go</span></p>
+                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_go}}</span></p>
                       </div>
                     </div>
                     <div class="revise__word-pinyin--practice" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">qù</span></p>
@@ -1962,7 +1940,7 @@
                     <div class="revise__word-stack--practice">
                       <div class="revise__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">去</span></p>
                       </div>
-                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_go">To go</span></p>
+                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_go}}</span></p>
                       </div>
                     </div>
                     <div class="revise__word-pinyin--practice" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">qù</span></p>
@@ -1990,7 +1968,7 @@
                     <div class="revise__word-stack--practice">
                       <div class="revise__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">去</span></p>
                       </div>
-                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_go">To go</span></p>
+                      <div class="revise__word-def" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_go}}</span></p>
                       </div>
                     </div>
                     <div class="revise__word-pinyin--practice" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">qù</span></p>
@@ -2020,7 +1998,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">草莓</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="strawberry">Strawberry</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{strawberry}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2072,7 +2050,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">关系</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="relationship">Relationship</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{relationship}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2100,7 +2078,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi footer__word-hanzi--compact" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="hello">Hello</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2140,7 +2118,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">建设</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="to_build">To build</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{to_build}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2168,7 +2146,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text" data-i18n="family">Family</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2195,25 +2173,7 @@
       <div id="overlay">
       </div>
     </div>
-    <script type="application/json" id="ma-widgets" data-i18n="ma_widgets.words">
-    {
-      "words": {
-        "ni-hao": "Hello",
-        "cao-mei": "Strawberry",
-        "guan-xi": "Relationship",
-        "jia-ting": "Family",
-        "jian-she": "Construction",
-        "lian-xi": "Practice",
-
-        "xi-jian-chui": "Shampoo, haircut and blow-dry",
-        "li-fa-dian": "Hair salon",
-        "juan-fa": "Curl your hair",
-        "ran-fa": "Dye your hair",
-        "jian-dao": "Scissors",
-        "xi-fa-shui": "Shampoo"
-      }
-    }
-    </script>
+    <script type="application/json" id="ma-widgets">{{ma_widgets}}</script>
     <script async data-framer-bundle="main" fetchpriority="low" src="/js/animator.js"></script>
     <div id="svg-templates" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="svg235161526_619">
