@@ -1,5 +1,9 @@
 # Site i18n generation — plan
 
+**Status: COMPLETE** — Steps 1–8 and simplification steps S1–S4 are all
+committed on `v5-multi-lingual`. The pipeline is the single source of truth;
+nothing left to do except push when ready.
+
 Baby steps: each step is **one commit**, is the smallest increment that makes
 sense on its own, and leaves deployment green. Commit style follows the repo
 convention: `Website: …`. Design reference: `site/design.md`.

@@ -36,11 +36,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: pip install pyyaml
+        run: pip install pyyaml pytest
       - name: Generate site
         run: python3 site/scripts/generate.py
       - name: Check site
         run: python3 site/scripts/check.py
+      - name: Test site pipeline
+        run: python3 -m pytest site/tests -q
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
