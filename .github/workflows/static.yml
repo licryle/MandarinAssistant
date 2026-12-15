@@ -31,13 +31,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install pyyaml
+      - name: Generate site
+        run: python3 site/scripts/generate.py
+      - name: Check site
+        run: python3 site/scripts/check.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: './site'
+          # Generated static site (see site/design.md)
+          path: './site/public'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
