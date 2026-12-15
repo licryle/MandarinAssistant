@@ -107,6 +107,10 @@
               export ANDROID_HOME="${androidSdk}"
               export ANDROID_SDK_ROOT="${androidSdk}"
               export PATH="${androidSdk}/emulator:${androidSdk}/cmdline-tools/13.0/bin:${androidSdk}/platform-tools:$PATH"
+              # Keep the site pre-commit hook installed (idempotent).
+              if [ -f "$project_root/site/scripts/install-hooks.sh" ]; then
+                (cd "$project_root" && site/scripts/install-hooks.sh) || true
+              fi
             '';
           };
         }

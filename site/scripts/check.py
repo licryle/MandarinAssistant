@@ -342,7 +342,10 @@ def check_seo(outputs, paths, sitemap):
 
 
 def check_assets(outputs):
-    base = generate.PUBLIC_DIR if generate.PUBLIC_DIR.exists() else SITE
+    # Absolute refs are public-root-relative; when public/ does not exist
+    # yet (fresh clone), verify them under site/assets/ instead.
+    base = (generate.PUBLIC_DIR if generate.PUBLIC_DIR.exists()
+            else generate.ASSETS_DIR)
     routes = {r["path"] for r in generate.load_paths()["routes"]}
     seen = set()
     for html in outputs.values():
