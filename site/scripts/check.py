@@ -1,30 +1,59 @@
 #!/usr/bin/env python3
 """Validate the site generation pipeline. See site/design.md ("check.py").
 
-Checks: orphans both directions ({{tag}} <-> i18n.yaml leaves), parity,
-dry-run/idempotency/staleness, presence, asset resolution,
-SEO (canonical/og:url/hreflang/sitemap/JSON-LD).
+Blocking checks: orphans both directions ({{tag}} <-> i18n.yaml leaves),
+parity, dry-run/idempotency/staleness, presence, asset resolution,
+SEO (canonical/og:url/hreflang/sitemap/JSON-LD), HTML tag balance.
+Non-blocking: orphan-CSS report (warn only, with ignore lists).
 
 Usage: python3 site/scripts/check.py
 """
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate  # noqa: E402
 
 PROBLEMS = []
+WARNINGS = []
 
 # YAML keys consumed by the generator (JSON-LD / ma_widgets blob) that have
 # no template tags of their own: exempt from the orphan check, validated
 # separately instead (parity + presence).
 GENERATOR_KEYS = {"features", "app_languages", "app_description", "ma_widgets"}
 
+# HTML5 void elements (no closing tag); also covers self-closed SVG shapes.
+VOID_ELEMENTS = frozenset([
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+])
+
+# CSS classes applied at runtime (Framer runtime state classes and
+# framer-* utilities) that never appear in static markup.
+CSS_RUNTIME_IGNORE = {
+    "direction-both", "direction-horizontal", "direction-vertical",
+    "isCurrent", "no-device", "rich-text-wrapper", "scrollbar-hidden",
+    "text-styles-preset-reset",
+}
+CSS_RUNTIME_IGNORE_PREFIXES = ("framer-",)
+
+# Classes in markup with no CSS rule of their own: state markers styled via
+# sibling selectors, and semantic/BEM hooks that carry no styling.
+HTML_UNSTYLED_IGNORE = {
+    "analyse__phone-frame--highlight", "analyse__widget", "is-closed",
+    "preparer__image", "showcase__widget",
+}
+
 
 def fail(msg):
     PROBLEMS.append(msg)
+
+
+def warn(msg):
+    WARNINGS.append(msg)
 
 
 def resolve(data, key):
@@ -237,6 +266,107 @@ def check_assets(outputs):
                 fail(f"assets: {ref!r} does not resolve under {base.name}/")
 
 
+class TagBalanceParser(HTMLParser):
+    """Track open tags to verify generated HTML is well-nested.
+
+    Void elements and self-closed tags (<path .../>) are skipped; on a
+    mismatch the parser recovers by popping to the matching open tag so one
+    error does not cascade.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.errors = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in VOID_ELEMENTS:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        pass  # <br/> or self-closed SVG shape: nothing to balance
+
+    def handle_endtag(self, tag):
+        if tag in VOID_ELEMENTS:
+            return
+        if not self.stack:
+            self.errors.append(f"stray </{tag}>")
+        elif self.stack[-1] != tag:
+            self.errors.append(f"</{tag}> does not close <{self.stack[-1]}>")
+            if tag in self.stack:
+                while self.stack and self.stack.pop() != tag:
+                    pass
+        else:
+            self.stack.pop()
+
+    def report(self):
+        return self.errors + [f"unclosed <{t}>" for t in self.stack]
+
+
+def check_valid_html(outputs):
+    for locale, html in outputs.items():
+        parser = TagBalanceParser()
+        parser.feed(html)
+        parser.close()
+        for err in parser.report():
+            fail(f"html: {locale} output has unbalanced tags: {err}")
+
+
+def css_class_tokens():
+    """Class selectors defined in site.css (comments and url() contents
+    stripped so data-URI noise like www.w3.org / .woff2 is not matched)."""
+    css = generate.ASSETS_DIR.joinpath("css", "site.css").read_text(
+        encoding="utf-8")
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"url\([^)]*\)", "url()", css)
+    return set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", css))
+
+
+def js_class_tokens():
+    """Class names animator.js touches: selector strings, classList calls,
+    the states/cls arrays, and classes styled by its injected <style> blocks."""
+    js = generate.ASSETS_DIR.joinpath("js", "animator.js").read_text(
+        encoding="utf-8")
+    classes = set()
+    for sel in re.findall(r"querySelector(?:All)?\(\s*'([^']*)'", js, re.S):
+        classes.update(re.findall(r"\.([-\w]+)", sel))
+    for m in re.finditer(r"classList\.\w+\(\s*'([^']*)'", js):
+        classes.update(m.group(1).split())
+    for pattern in (r"states:\s*\[([^\]]*)\]", r"cls:\s*'([^']*)'"):
+        for chunk in re.findall(pattern, js):
+            for s in re.findall(r"'([^']*)'", chunk):
+                classes.update(s.split())
+    for s in re.findall(r"textContent = '([^']*)'", js):
+        classes.update(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", s))
+    return classes
+
+
+def check_orphan_css(outputs):
+    """Non-blocking orphan-CSS report, both directions.
+
+    CSS -> markup: every CSS class should appear in generated HTML or be
+    touched by animator.js (ignore list: Framer runtime classes).
+    Markup -> CSS: every class in markup should have a rule or be on the
+    ignore list (state markers, semantic hooks).
+    """
+    css_classes = css_class_tokens()
+    html_classes = set()
+    for html in outputs.values():
+        for attr in re.findall(r'class="([^"]*)"', html):
+            html_classes.update(attr.split())
+    used = html_classes | js_class_tokens()
+
+    for cls in sorted(css_classes - used):
+        if cls in CSS_RUNTIME_IGNORE or cls.startswith(CSS_RUNTIME_IGNORE_PREFIXES):
+            continue
+        warn(f"orphan-css: {cls!r} is defined in site.css but never used "
+             f"in markup or JS")
+    for cls in sorted(used - css_classes):
+        if cls in HTML_UNSTYLED_IGNORE:
+            continue
+        warn(f"orphan-css: {cls!r} is used in markup/JS but has no CSS rule")
+
+
 def main():
     data = generate.load_content()
     paths = generate.load_paths()
@@ -271,12 +401,18 @@ def main():
     check_presence(outputs, data, tags)
     check_seo(outputs, paths, sitemap)
     check_assets(outputs)
+    check_valid_html(outputs)
+    check_orphan_css(outputs)
 
     if PROBLEMS:
         print(f"check.py: {len(PROBLEMS)} problem(s):", file=sys.stderr)
         for p in PROBLEMS:
             print(f"  - {p}", file=sys.stderr)
         sys.exit(1)
+    if WARNINGS:
+        print(f"check.py: {len(WARNINGS)} warning(s) (non-blocking):")
+        for w in WARNINGS:
+            print(f"  - {w}")
     print("check.py: all checks passed")
 
 
