@@ -240,10 +240,10 @@ altmandarin_assistant_widget_displaying_:
   fr: 1. Shampoing
 1_to_practice:
   en: 1. To practice
-  fr: 1.S’exercer à
+  fr: 1. S’exercer à
 2_to_train:
   en: 2. To train
-  fr: 2.S’entrainer à
+  fr: 2. S’entrainer à
 family:
   en: Family
   fr: Famille
@@ -386,4 +386,4 @@ relationship:
   fr: Relation
 to_build:
   en: To build
-  fr: Constuire
+  fr: Construire
