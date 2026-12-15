@@ -108,15 +108,15 @@ meta:
   description: { en: …, fr: … }
   og_locale:  { en: en_US, fr: fr_FR }
 
-faq:                       # list; length must match across locales
-  - q:
-      en: Can I use Mandarin Assistant offline?
-      fr: Puis-je utiliser Mandarin Assistant hors ligne ?
-    a:
-      en: |
-        Yes. Mandarin Assistant works quickly and offline…
-      fr: |
-        Oui. Mandarin Assistant fonctionne hors ligne…
+faq:                       # q1..qN / a1..aN; one source per locale —
+  q1:                      # HTML renders verbatim, JSON-LD collapses answers
+    en: Can I use Mandarin Assistant offline?
+    fr: Puis-je utiliser Mandarin Assistant hors ligne ?
+  a1:
+    en: |
+      Yes. Mandarin Assistant works quickly and offline…
+    fr: |
+      Oui. Mandarin Assistant fonctionne hors ligne…
 
 features:                  # list; feeds JSON-LD keywords
   - en: Chinese-English dictionary
@@ -160,7 +160,7 @@ Deterministic, offline, fast (~16 MB asset copy).
 
 1. **Orphans, both directions:** template keys ≡ i18n.yaml keys.
 2. **Parity:** every key carries every locale declared in `paths.yaml`,
-   non-empty; `faq`/`features` list lengths equal across locales.
+   non-empty; `features` items and `app_languages` lists aligned across locales.
 3. **Dry-run:** generate into a temp dir; if `public/` exists, byte-compare
    (staleness: content edited but not regenerated); generate twice → idempotent.
 4. **Presence:** every injected value actually appears in the output; no

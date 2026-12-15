@@ -40,6 +40,9 @@ crossPlatform/test_datastore_*
 /backups/
 .direnv/
 
+site/public/
+__pycache__/
+
 /iosApp/hskwidget/databases/*
 /crossPlatform/src/androidMain/assets/databases/*
 /androidApp/release/
