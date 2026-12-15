@@ -39,6 +39,8 @@
               # Static-site i18n generation (site/scripts/): YAML content files.
               pkgs.python3
               pkgs.python3Packages.pyyaml
+              # Test suite for the site pipeline (site/tests/).
+              pkgs.python3Packages.pytest
 
               (pkgs.writeShellScriptBin "tests-maestro" ''
                 set -euo pipefail

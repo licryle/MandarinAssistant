@@ -16,16 +16,22 @@ cat > "$tmp" <<'EOF'
 #!/bin/sh
 # mandarinassistant-site-check
 # Installed by site/scripts/install-hooks.sh (flake dev-shell shellHook).
-# When a commit stages site/ sources, run site/scripts/check.py: it blocks
-# the commit on orphans, parity problems, stale site/public/ output, or
-# broken SEO tags. Fix with: python3 site/scripts/generate.py
+# When a commit stages site/ sources: run site/scripts/check.py (blocks on
+# orphans, parity problems, stale site/public/ output, broken SEO tags,
+# unbalanced HTML — fix with: python3 site/scripts/generate.py), then the
+# site test suite (site/tests/) via pytest.
 if git diff --cached --name-only | grep -q '^site/'; then
     if ! command -v python3 >/dev/null 2>&1; then
         echo "pre-commit: python3 not found; enter the dev shell first" >&2
         echo "(nix develop), or bypass with git commit --no-verify" >&2
         exit 1
     fi
-    exec python3 site/scripts/check.py
+    python3 site/scripts/check.py || exit 1
+    if ! python3 -c 'import pytest' >/dev/null 2>&1; then
+        echo "pre-commit: pytest not found; enter the dev shell (nix develop)" >&2
+        exit 1
+    fi
+    exec python3 -m pytest site/tests -q
 fi
 EOF
 chmod 755 "$tmp"
