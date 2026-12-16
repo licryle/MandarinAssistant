@@ -22,11 +22,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build job: generate the site and upload it as an artifact
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,6 +47,18 @@ jobs:
         with:
           # Generated static site (see site/design.md)
           path: './site/public'
+
+  # Deploy job. Kept separate from the upload: deploy-pages lists the run's
+  # artifacts once, and that listing can lag a just-finalized upload by
+  # seconds, which fails same-job deploys (actions/deploy-pages#451). The
+  # job boundary lets the listing catch up.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
