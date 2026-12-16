@@ -121,7 +121,7 @@ def jsonld_values(locale, data):
     """
     return {
         "available_languages": json_array(10, contact_languages(locale)),
-        "feature_list": json_array(8, [f[locale] for f in data["features"]]),
+        "feature_list": json_array(8, [f[locale] for f in data["feature_list"]]),
         "app_languages": json_array(8, data["app_languages"][locale]),
         **{f"faq_a{i}": collapse_ws(data["faq"][f"a{i}"][locale])
            for i in range(1, 8)},

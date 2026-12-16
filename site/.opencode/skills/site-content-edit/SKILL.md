@@ -25,7 +25,7 @@ gitignored — never edit or commit it).
      JSON-LD in `template.html` for content changes.
    - `ma_widgets`: edit the YAML word pairs; the JSON blob is generated.
    - Pure text edits must not restructure generator-consumed keys
-     (`features`, `app_languages` lists). Adding/removing items there is a
+     (`feature_list`, `app_languages` lists). Adding/removing items there is a
      structural change — let `check.py` errors guide you.
 4. **Match the YAML style.** Double-quoted scalars (quote anything containing
    `:` or starting with a special character); `|-2` block scalars for

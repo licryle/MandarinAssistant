@@ -107,13 +107,14 @@ faq:                         # q1..q7 / a1..a7; one source per locale —
     fr: |
       Oui. Mandarin Assistant fonctionne hors ligne…
 
-locale_switch:               # the two locale-switch anchors (href + class)
-  en_href: { en: "#", fr: / }
-  en_class: { en: "locale-switch__option locale-switch__option--active",
-              fr: locale-switch__option }
-  fr_href: { en: /fr/, fr: "#" }
-  fr_class: { en: locale-switch__option,
-               fr: "locale-switch__option locale-switch__option--active" }
+nav:
+  locale:                    # the two locale-switch anchors (href + class)
+    en_href: { en: "#", fr: / }
+    en_class: { en: "locale-switch__option locale-switch__option--active",
+                fr: locale-switch__option }
+    fr_href: { en: /fr/, fr: "#" }
+    fr_class: { en: locale-switch__option,
+                 fr: "locale-switch__option locale-switch__option--active" }
 
 ma_widgets:                  # word → pair; the generator emits the JSON blob
   ni-hao: { en: Hello, fr: Bonjour }
@@ -122,14 +123,14 @@ ma_widgets:                  # word → pair; the generator emits the JSON blob
 
 Generator-consumed keys have no template tag of their own; `check.py` exempts
 them from the orphan check and validates them field-by-field instead:
-`features` (list → JSON-LD featureList), `app_languages` (per-locale lists →
+`feature_list` (list → JSON-LD featureList), `app_languages` (per-locale lists →
 JSON-LD inLanguage), `app_description` (JSON-LD description).
 
 ## Template tags
 
 `template.html` is the DOM with `{{tag}}` placeholders — nothing is stripped
 from the output. One substitution engine fills them all; tag names may contain
-dots and hyphens (`{{meta.title}}`, `{{locale_switch.en_href}}`).
+dots and hyphens (`{{meta.title}}`, `{{nav.locale.en_href}}`).
 
 - **Content tags** resolve to an `en:`/`fr:` leaf in i18n.yaml. A tag may occur
   more than once (the nav exists in desktop and mobile variants): every
@@ -160,7 +161,7 @@ Blocking checks — fails fast with actionable messages (key name, route, file):
 
 1. **Orphans, both directions:** template `{{tag}}`s ≡ i18n.yaml leaves
    (generator-consumed keys exempt, validated separately instead).
-2. **Parity:** every leaf carries non-empty `en:` and `fr:`; `features`,
+2. **Parity:** every leaf carries non-empty `en:` and `fr:`; `feature_list`,
    `app_languages`, `app_description`, `ma_widgets` checked field-by-field.
 3. **Dry-run:** render each locale twice into memory (idempotent); if
    `public/` exists, byte-compare (staleness: content edited but not

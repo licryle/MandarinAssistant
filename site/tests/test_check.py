@@ -52,7 +52,7 @@ class TestLeafCollection:
         leaves = check.collect_leaves(generate.load_content())
         assert "meta.title" in leaves
         assert "faq.q1" in leaves
-        assert "locale_switch.en_href" in leaves
+        assert "nav.locale.en_href" in leaves
 
     def test_generator_keys_are_excluded(self):
         leaves = check.collect_leaves(generate.load_content())

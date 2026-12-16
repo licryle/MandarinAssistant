@@ -25,8 +25,8 @@ def render_all(site):
 class TestSubstitutionEngine:
     def test_tag_regex_accepts_dots_and_hyphens(self):
         found = generate.TAG_RE.findall(
-            "{{meta.title}} {{locale_switch.en_href}} {{ma_widgets}} {{ni-hao}}")
-        assert found == ["meta.title", "locale_switch.en_href",
+            "{{meta.title}} {{nav.locale.en_href}} {{ma_widgets}} {{ni-hao}}")
+        assert found == ["meta.title", "nav.locale.en_href",
                          "ma_widgets", "ni-hao"]
 
     def test_no_tags_survive_render(self, site):
@@ -72,7 +72,7 @@ class TestResolveAndLeaves:
     def test_resolve_dotted_key(self, site):
         data = site[0]
         assert generate.is_leaf(generate.resolve(data, "meta.title"))
-        assert generate.resolve(data, "locale_switch.en_href")["en"] == "#"
+        assert generate.resolve(data, "nav.locale.en_href")["en"] == "#"
 
     def test_resolve_missing_key_raises(self, site):
         with pytest.raises(KeyError):
@@ -85,14 +85,21 @@ class TestResolveAndLeaves:
         assert not generate.is_leaf("string")
 
     def test_yaml_has_no_attr_nesting(self, site):
-        """Every non-generator entry is a leaf or a group of en/fr leaves."""
+        """Every non-generator entry is a leaf or a group of en/fr leaves;
+        groups may nest (nav.locale, revise.words, testimonials.reviews)."""
         data = site[0]
+
+        def walk(prefix, node):
+            if generate.is_leaf(node):
+                return
+            assert isinstance(node, dict), f"{prefix} is not a group"
+            for k, v in node.items():
+                walk(f"{prefix}.{k}", v)
+
         for top, node in data.items():
             if top in check.GENERATOR_KEYS or generate.is_leaf(node):
                 continue
-            assert isinstance(node, dict), f"{top!r} is not a group"
-            for k, v in node.items():
-                assert generate.is_leaf(v), f"{top}.{k} is not an en/fr leaf"
+            walk(top, node)
 
 
 class TestMaWidgetsBuilder:
@@ -145,7 +152,7 @@ class TestJsonLdInTemplate:
         for locale in ("en", "fr"):
             vals = generate.jsonld_values(locale, data)
             assert json.loads(vals["feature_list"]) == \
-                [f[locale] for f in data["features"]]
+                [f[locale] for f in data["feature_list"]]
             assert json.loads(vals["app_languages"]) == \
                 data["app_languages"][locale]
             assert json.loads(vals["available_languages"]) == \

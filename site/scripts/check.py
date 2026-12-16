@@ -24,7 +24,7 @@ WARNINGS = []
 # no template tags of their own: exempt from the orphan check, validated
 # separately instead (parity + presence). app_description now has its own
 # {{app_description}} tag in the JSON-LD, so it is a normal content leaf.
-GENERATOR_KEYS = {"features", "app_languages", "ma_widgets"}
+GENERATOR_KEYS = {"feature_list", "app_languages", "ma_widgets"}
 
 # HTML5 void elements (no closing tag); also covers self-closed SVG shapes.
 VOID_ELEMENTS = frozenset([
@@ -68,7 +68,7 @@ def resolve(data, key):
 
 def collect_leaves(data):
     """Dotted paths of every taggable {en, fr} leaf. Groups (meta, faq,
-    locale_switch, ...) are descended into; generator-only keys are skipped."""
+    nav, ...) are descended into; generator-only keys are skipped."""
     leaves = []
 
     def walk(prefix, node):
@@ -117,13 +117,13 @@ def check_parity(data, tags):
     if missing:
         fail(f"parity: template missing route-derived slots: "
              f"{sorted(missing)}")
-    # features: list of {en, fr}; app_languages: per-locale lists.
-    feats = data.get("features", [])
+    # feature_list: list of {en, fr}; app_languages: per-locale lists.
+    feats = data.get("feature_list", [])
     if not isinstance(feats, list) or not feats:
-        fail("parity: features missing/empty")
+        fail("parity: feature_list missing/empty")
     else:
         for i, item in enumerate(feats):
-            check_nonempty(f"features[{i}]", item)
+            check_nonempty(f"feature_list[{i}]", item)
     langs = data.get("app_languages", {})
     en_l, fr_l = langs.get("en"), langs.get("fr")
     if not isinstance(en_l, list) or not en_l:
@@ -220,7 +220,7 @@ def check_presence(outputs, data, tags):
                 fail(f"presence: JSON-LD FAQ a{i} ({locale}) mismatch")
         if sa_node["description"] != data["app_description"][locale]:
             fail(f"presence: JSON-LD app_description ({locale}) mismatch")
-        if sa_node["featureList"] != [f[locale] for f in data["features"]]:
+        if sa_node["featureList"] != [f[locale] for f in data["feature_list"]]:
             fail(f"presence: JSON-LD featureList ({locale}) mismatch")
         if sa_node["inLanguage"] != data["app_languages"][locale]:
             fail(f"presence: JSON-LD inLanguage ({locale}) mismatch")
