@@ -6,8 +6,8 @@ meta:
     en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
     fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et Cartes mémoires Anki
   description:
-    en: 'Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required.'
-    fr: 'Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l''app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte.'
+    en: "Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required."
+    fr: "Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l'app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte."
   og_locale:
     en: en_US
     fr: fr_FR
@@ -15,27 +15,27 @@ meta:
     en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
     fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et Cartes mémoires Anki
   og_description:
-    en: 'Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required.'
-    fr: 'Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l''app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte.'
+    en: "Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required."
+    fr: "Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l'app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte."
   og_image_alt:
-    en: 'Mandarin Assistant HSK: Chinese dictionary, widget and Anki review'
-    fr: 'Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki'
+    en: "Mandarin Assistant HSK: Chinese dictionary, widget and Anki review"
+    fr: "Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki"
   twitter_title:
     en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
     fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et Cartes mémoires Anki
   twitter_description:
-    en: 'Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required.'
-    fr: 'Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l''app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte.'
+    en: "Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required."
+    fr: "Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l'app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte."
   twitter_image_alt:
-    en: 'Mandarin Assistant HSK: Chinese dictionary, widget and Anki review'
-    fr: 'Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki'
+    en: "Mandarin Assistant HSK: Chinese dictionary, widget and Anki review"
+    fr: "Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki"
 faq:
   q1:
     en: Can I use Mandarin Assistant offline?
     fr: Puis-je utiliser Mandarin Assistant hors ligne ?
   a1:
-    en: 'Yes. Mandarin Assistant works quickly and offline: search, save and review vocabulary without an internet connection. Only optional Google Drive backups require an internet connection.'
-    fr: 'Oui. Mandarin Assistant fonctionne hors ligne et rapidement : recherchez, enregistrez et révisez votre vocabulaire sans connexion Internet. Seule la sauvegarde optionnelle sur Google Drive nécessite Internet.'
+    en: "Yes. Mandarin Assistant works quickly and offline: search, save and review vocabulary without an internet connection. Only optional Google Drive backups require an internet connection."
+    fr: "Oui. Mandarin Assistant fonctionne hors ligne et rapidement : recherchez, enregistrez et révisez votre vocabulaire sans connexion Internet. Seule la sauvegarde optionnelle sur Google Drive nécessite Internet."
   q2:
     en: What happens when I change phones?
     fr: Que se passe-t-il quand je change de téléphone ?
@@ -47,17 +47,17 @@ faq:
     fr: Mandarin Assistant accède-t-il à mes informations ?
   a3:
     en: No. Mandarin Assistant runs entirely on your device unless you choose to back up to Google Drive. However, it collects an anonymous usage report to help improve the app. This report is limited to actions performed or crashes, the type of phone, and country. For more information, see our privacy policy or review the source code — everything is fully transparent.
-    fr: 'Non, Mandarin Assistant fonctionne à 100% en local, sauf si vous souhaitez faire une sauvegarde sur Google Drive. Cependant, Mandarin assistant possède un rapport d’usage ce qui permet d’améliorer l’application, anonyme, et se limitant à quel action ou crash, sur quel type de téléphone, et dans quel pays.
-
-      Pour plus d’informations, vous pouvez consulter notre politique de confidentialité, ou directement le code - 100% transparent.'
+    fr: |-2
+      Non, Mandarin Assistant fonctionne à 100% en local, sauf si vous souhaitez faire une sauvegarde sur Google Drive. Cependant, Mandarin assistant possède un rapport d’usage ce qui permet d’améliorer l’application, anonyme, et se limitant à quel action ou crash, sur quel type de téléphone, et dans quel pays.
+      Pour plus d’informations, vous pouvez consulter notre politique de confidentialité, ou directement le code - 100% transparent.
   q4:
     en: Where do the dictionary definitions come from?
     fr: D'où viennent les définitions du dictionnaire ?
   a4:
     en: The English definitions come from the world’s most widely used open-source dictionary, CC-CEDict, licensed under Creative Commons BY-SA 4.0. The French definitions are 40% sourced from the open-source CFDict dictionary, licensed under Creative Commons BY-SA 3.0, and 60% generated by an LLM. HSK Level 3 definitions, collocations, examples, antonyms and synonyms were generated locally by an LLM, primarily Qwen 3.8B.
-    fr: 'En anglais, celles-ci proviennent du dictionnaire en source ouverte le plus utilisé au monde: CC-CEDict, qui est en license Creative Commons BY-SA 4.0. En français, celles-ci proviennent à 40% du dictionnaire en source ouvert CFDict, qui est en license Creative Commons BY-SA 3.0, et à 60% généré par LLM.
-
-      La définition en HSK niveau 3, les collocations, examples, antonymes/synonymes ont tous été générés par LLM localement, principalement par Qwen 3.8B'
+    fr: |-2
+      En anglais, celles-ci proviennent du dictionnaire en source ouverte le plus utilisé au monde: CC-CEDict, qui est en license Creative Commons BY-SA 4.0. En français, celles-ci proviennent à 40% du dictionnaire en source ouvert CFDict, qui est en license Creative Commons BY-SA 3.0, et à 60% généré par LLM.
+      La définition en HSK niveau 3, les collocations, examples, antonymes/synonymes ont tous été générés par LLM localement, principalement par Qwen 3.8B
   q5:
     en: What should I do if I find a bug, an error, or have a suggestion?
     fr: Que faire en cas de bug, d’erreur ou de suggestion ?
@@ -142,8 +142,8 @@ app_languages:
   - es
   - zh-Hans
 app_description:
-  en: 'Mandarin Assistant HSK is an Android and iOS app for learning Mandarin: a Chinese-English dictionary, HSK lists, OCR, a home screen widget and Anki sync. It works offline, requires no account, and is free on Android.'
-  fr: 'Mandarin Assistant HSK est une application Android et iOS pour apprendre le mandarin : dictionnaire chinois-français, listes HSK, OCR, widget d''écran d''accueil et synchronisation Anki. Elle fonctionne hors ligne, sans compte, et est gratuite sur Android.'
+  en: "Mandarin Assistant HSK is an Android and iOS app for learning Mandarin: a Chinese-English dictionary, HSK lists, OCR, a home screen widget and Anki sync. It works offline, requires no account, and is free on Android."
+  fr: "Mandarin Assistant HSK est une application Android et iOS pour apprendre le mandarin : dictionnaire chinois-français, listes HSK, OCR, widget d'écran d'accueil et synchronisation Anki. Elle fonctionne hors ligne, sans compte, et est gratuite sur Android."
 mandarin_assistant_hsk__offline_chinese_:
   en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
   fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et cartes mémoires Anki
@@ -186,10 +186,52 @@ mandarin:
   fr: mandarin
 assistant:
   en: Assistant
-  fr: ' à chaque instant'
+  fr: " à chaque instant"
 a_dictionary_with_ocr_anki_flashcards_ev:
-  en: "\n\n                    <span class=\"reveal-word\">A </span>\n                    <span class=\"reveal-word\">dictionary, </span>\n                    <span class=\"reveal-word\">with OCR, </span>\n                    <span class=\"reveal-word\">Anki </span>\n                    <span class=\"reveal-word\">flashcards, </span>\n                    <span class=\"reveal-word\">everything </span>\n                    <span class=\"reveal-word\">in one </span>\n                    <span class=\"reveal-word\">place.</span>\n\n                    <br>\n\n                    <span class=\"reveal-word\">Free, </span>\n                    <span class=\"reveal-word\">offline </span>\n                    <span class=\"reveal-word\">and </span>\n                    <span class=\"reveal-word\">no  </span>\n                    <span class=\"reveal-word\">account </span>\n                    <span class=\"reveal-word\">required.</span>\n\n                  "
-  fr: "\n\n                    <span class=\"reveal-word\">Un </span>\n                    <span class=\"reveal-word\">dictionnaire, </span>\n                    <span class=\"reveal-word\">l’OCR, </span>\n                    <span class=\"reveal-word\">Anki </span>\n                    <span class=\"reveal-word\">tout </span>\n                    <span class=\"reveal-word\">au </span>\n                    <span class=\"reveal-word\">même </span>\n                    <span class=\"reveal-word\">endroit.</span>\n\n                    <br>\n\n                    <span class=\"reveal-word\">Gratuit, </span>\n                    <span class=\"reveal-word\">hors </span>\n                    <span class=\"reveal-word\">ligne </span>\n                    <span class=\"reveal-word\">et </span>\n                    <span class=\"reveal-word\">sans </span>\n                    <span class=\"reveal-word\">compte.</span>\n\n                  "
+  en: |-2
+
+
+                        <span class="reveal-word">A </span>
+                        <span class="reveal-word">dictionary, </span>
+                        <span class="reveal-word">with OCR, </span>
+                        <span class="reveal-word">Anki </span>
+                        <span class="reveal-word">flashcards, </span>
+                        <span class="reveal-word">everything </span>
+                        <span class="reveal-word">in one </span>
+                        <span class="reveal-word">place.</span>
+
+                        <br>
+
+                        <span class="reveal-word">Free, </span>
+                        <span class="reveal-word">offline </span>
+                        <span class="reveal-word">and </span>
+                        <span class="reveal-word">no  </span>
+                        <span class="reveal-word">account </span>
+                        <span class="reveal-word">required.</span>
+
+                      
+  fr: |-2
+
+
+                        <span class="reveal-word">Un </span>
+                        <span class="reveal-word">dictionnaire, </span>
+                        <span class="reveal-word">l’OCR, </span>
+                        <span class="reveal-word">Anki </span>
+                        <span class="reveal-word">tout </span>
+                        <span class="reveal-word">au </span>
+                        <span class="reveal-word">même </span>
+                        <span class="reveal-word">endroit.</span>
+
+                        <br>
+
+                        <span class="reveal-word">Gratuit, </span>
+                        <span class="reveal-word">hors </span>
+                        <span class="reveal-word">ligne </span>
+                        <span class="reveal-word">et </span>
+                        <span class="reveal-word">sans </span>
+                        <span class="reveal-word">compte.</span>
+
+                      
 arialabelnext_word:
   en: Next word
   fr: Mot suivant
@@ -287,8 +329,14 @@ your_lists_go_straight_to_anki:
   en: <span class="reveal-word">Your</span> <span class="reveal-word">lists</span> <span class="reveal-word">go</span> <span class="reveal-word">straight</span> <span class="reveal-word">to</span> <span class="reveal-word">Anki.</span>
   fr: <span class="reveal-word">Tes</span> <span class="reveal-word">listes</span> <span class="reveal-word">partent</span> <span class="reveal-word">directement</span> <span class="reveal-word">dans</span> <span class="reveal-word">Anki.</span>
 sync_your_lists_with_ankidroid__the_goto:
-  en: "<span class=\"reveal-word\">Sync</span> <span class=\"reveal-word\">your</span> <span class=\"reveal-word\">lists</span> <span class=\"reveal-word\">with</span> <span class=\"reveal-word\"></span>\n                    <a class=\"framer-text\" href=\"https://play.google.com/store/apps/details?id=com.ichi2.anki&amp;hl=en&amp;pli=1\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"framer-text\"><span class=\"reveal-word\">AnkiDroid</span></span></a>\n                    <span class=\"reveal-word\">,</span> <span class=\"reveal-word\">the</span> <span class=\"reveal-word\">go-to</span> <span class=\"reveal-word\">app</span> <span class=\"reveal-word\">for</span> <span class=\"reveal-word\">flashcards,</span> <span class=\"reveal-word\">and</span> <span class=\"reveal-word\">review</span> <span class=\"reveal-word\">vocabulary</span> <span class=\"reveal-word\">using</span> <span class=\"reveal-word\">spaced</span> <span class=\"reveal-word\">repetition.</span>"
-  fr: "<span class=\"reveal-word\">Synchronise</span> <span class=\"reveal-word\">tes</span> <span class=\"reveal-word\">listes</span> <span class=\"reveal-word\">avec</span> <span class=\"reveal-word\"></span>\n                    <a class=\"framer-text\" href=\"https://play.google.com/store/apps/details?id=com.ichi2.anki&amp;hl=en&amp;pli=1\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"framer-text\"><span class=\"reveal-word\">AnkiDroid</span></span></a>\n                    <span class=\"reveal-word\">,</span> <span class=\"reveal-word\">la</span> <span class=\"reveal-word\">référence</span> <span class=\"reveal-word\">des</span> <span class=\"reveal-word\">flashcards,</span> <span class=\"reveal-word\">et</span> <span class=\"reveal-word\">révise-les</span> <span class=\"reveal-word\">en</span> <span class=\"reveal-word\">répétition</span> <span class=\"reveal-word\">espacée.</span>"
+  en: |-2
+    <span class="reveal-word">Sync</span> <span class="reveal-word">your</span> <span class="reveal-word">lists</span> <span class="reveal-word">with</span> <span class="reveal-word"></span>
+                        <a class="framer-text" href="https://play.google.com/store/apps/details?id=com.ichi2.anki&amp;hl=en&amp;pli=1" target="_blank" rel="noopener noreferrer"><span class="framer-text"><span class="reveal-word">AnkiDroid</span></span></a>
+                        <span class="reveal-word">,</span> <span class="reveal-word">the</span> <span class="reveal-word">go-to</span> <span class="reveal-word">app</span> <span class="reveal-word">for</span> <span class="reveal-word">flashcards,</span> <span class="reveal-word">and</span> <span class="reveal-word">review</span> <span class="reveal-word">vocabulary</span> <span class="reveal-word">using</span> <span class="reveal-word">spaced</span> <span class="reveal-word">repetition.</span>
+  fr: |-2
+    <span class="reveal-word">Synchronise</span> <span class="reveal-word">tes</span> <span class="reveal-word">listes</span> <span class="reveal-word">avec</span> <span class="reveal-word"></span>
+                        <a class="framer-text" href="https://play.google.com/store/apps/details?id=com.ichi2.anki&amp;hl=en&amp;pli=1" target="_blank" rel="noopener noreferrer"><span class="framer-text"><span class="reveal-word">AnkiDroid</span></span></a>
+                        <span class="reveal-word">,</span> <span class="reveal-word">la</span> <span class="reveal-word">référence</span> <span class="reveal-word">des</span> <span class="reveal-word">flashcards,</span> <span class="reveal-word">et</span> <span class="reveal-word">révise-les</span> <span class="reveal-word">en</span> <span class="reveal-word">répétition</span> <span class="reveal-word">espacée.</span>
 altmandarin_assistant_vocabulary_synced_:
   en: Mandarin Assistant vocabulary synced with AnkiDroid
   fr: Vocabulaire Mandarin Assistant synchronisé avec AnkiDroid
@@ -302,7 +350,7 @@ share_text_or_a_photo_or_take_a_picture_:
   en: Share text or a photo, or take a picture of Chinese text directly.
   fr: Partage un texte, une photo, ou prend directement en photo du texte en mandarin.
 study_with_ease_words_are_separated_piny:
-  en: 'Study with ease: words are separated, pinyin is displayed, and you can tap any word to see its definition.'
+  en: "Study with ease: words are separated, pinyin is displayed, and you can tap any word to see its definition."
   fr: Analyse facilement grâce à l’espacement des mots, l’affichage des pinyins, ou clique pour une définition.
 go_deeper_with_synonyms_usage_notes_and_:
   en: Go deeper with synonyms, usage notes and examples, which you can explore in the same way.
