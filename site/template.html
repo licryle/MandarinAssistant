@@ -48,7 +48,192 @@
     <link rel="stylesheet" href="/css/site.css">
     <!-- Start of headEnd -->
     <!-- End of headEnd -->
-{{jsonld}}
+    <script type="application/ld+json" id="seo-jsonld">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://mandarinassistant.com/#website",
+      "url": "https://mandarinassistant.com/",
+      "name": "Mandarin Assistant HSK",
+      "alternateName": "Mandarin Assistant",
+      "inLanguage": "{{meta.lang}}",
+      "publisher": {
+        "@id": "https://mandarinassistant.com/#organization"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://mandarinassistant.com/#organization",
+      "name": "Mandarin Assistant HSK Widget",
+      "url": "https://mandarinassistant.com/",
+      "email": "support@vertex8.net",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://mandarinassistant.com/images/apple-touch-icon.webp"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "support@vertex8.net",
+        "contactType": "customer support",
+        "availableLanguage": {{available_languages}}
+      },
+      "sameAs": [
+        "https://github.com/licryle/MandarinAssistant",
+        "https://www.reddit.com/r/MandarinAssistant/",
+        "https://play.google.com/store/apps/details?id=fr.berliat.hskwidget",
+        "https://apps.apple.com/us/app/mandarin-assistant-hsk-widget/id6801617407"
+      ]
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "MobileApplication"
+      ],
+      "@id": "https://mandarinassistant.com/#app",
+      "name": "Mandarin Assistant HSK",
+      "alternateName": "Mandarin Assistant HSK Widget",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Language Learning",
+      "operatingSystem": "Android, iOS",
+      "url": "https://mandarinassistant.com/",
+      "downloadUrl": "https://mandarinassistant.com/download.html",
+      "softwareHelp": "https://mandarinassistant.com/#faq",
+      "description": "{{app_description}}",
+      "featureList": {{feature_list}},
+      "inLanguage": {{app_languages}},
+      "isAccessibleForFree": true,
+      "brand": {
+        "@type": "Brand",
+        "name": "Mandarin Assistant HSK Widget"
+      },
+      "offers": [
+        {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "EUR",
+          "availability": "https://schema.org/InStock",
+          "url": "https://play.google.com/store/apps/details?id=fr.berliat.hskwidget"
+        },
+        {
+          "@type": "Offer",
+          "price": "2.00",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://apps.apple.com/us/app/mandarin-assistant-hsk-widget/id6801617407"
+        }
+      ],
+      "screenshot": [
+        "https://mandarinassistant.com/images/fr/screenshot-2.png"
+      ],
+      "image": "https://mandarinassistant.com/images/og-image.webp",
+      "publisher": {
+        "@id": "https://mandarinassistant.com/#organization"
+      },
+      "sameAs": [
+        "https://github.com/licryle/MandarinAssistant",
+        "https://www.reddit.com/r/MandarinAssistant/",
+        "https://play.google.com/store/apps/details?id=fr.berliat.hskwidget",
+        "https://apps.apple.com/us/app/mandarin-assistant-hsk-widget/id6801617407"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://mandarinassistant.com/#faq",
+      "url": "https://mandarinassistant.com/#faq",
+      "isPartOf": {
+        "@id": "https://mandarinassistant.com/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "{{faq.q1}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a1}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q2}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a2}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q3}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a3}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q4}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a4}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q5}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a5}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q6}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a6}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "{{faq.q7}}",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "{{faq_a7}}"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://mandarinassistant.com/#webpage",
+      "url": "https://mandarinassistant.com/",
+      "name": "{{meta.title}}",
+      "description": "{{meta.description}}",
+      "inLanguage": "{{meta.lang}}",
+      "isPartOf": {
+        "@id": "https://mandarinassistant.com/#website"
+      },
+      "about": {
+        "@id": "https://mandarinassistant.com/#app"
+      },
+      "datePublished": "2026-11-11",
+      "dateModified": "2026-11-12",
+      "primaryImageOfPage": {
+        "@id": "https://mandarinassistant.com/#primaryimage"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://mandarinassistant.com/#primaryimage",
+      "url": "https://mandarinassistant.com/images/og-image.webp",
+      "width": 4800,
+      "height": 2520,
+      "caption": "{{meta.og_image_alt}}"
+    }
+  ]
+}
+</script>
   </head>
   <body><h1 data-seo-h1 class="sr-only">{{mandarin_assistant_hsk__offline_chinese_}}</h1>
     <!-- Start of bodyStart -->

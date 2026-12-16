@@ -118,20 +118,38 @@ class TestMaWidgetsBuilder:
             json.loads(m.group(1))
 
 
-class TestJsonLdBuilder:
+class TestJsonLdInTemplate:
+    """The JSON-LD graph is now static text in template.html; these tests
+    validate the rendered output rather than a builder."""
+
     def test_graph_is_valid_json_with_faq(self, site):
         data = site[0]
-        for locale in ("en", "fr"):
-            obj = generate.build_jsonld(locale, data)
-            json.dumps(obj)  # must serialize
+        for locale, html in render_all(site).items():
+            obj = check.jsonld_of(html)[0]
+            assert obj is not None, f"{locale}: JSON-LD block missing/invalid"
             faq = [n for n in obj["@graph"] if "mainEntity" in n][0]
             assert len(faq["mainEntity"]) == 7
             app = [n for n in obj["@graph"] if "featureList" in n][0]
             assert app["inLanguage"] == data["app_languages"][locale]
 
     def test_faq_answers_single_line(self, site):
+        for locale, html in render_all(site).items():
+            obj = check.jsonld_of(html)[0]
+            faq = [n for n in obj["@graph"] if "mainEntity" in n][0]
+            for entity in faq["mainEntity"]:
+                assert "\n" not in entity["acceptedAnswer"]["text"]
+
+    def test_jsonld_slots_match_content(self, site):
+        """The array/FAQ slots the generator fills must equal the i18n values."""
         data = site[0]
-        obj = generate.build_jsonld("fr", data)
-        faq = [n for n in obj["@graph"] if "mainEntity" in n][0]
-        for entity in faq["mainEntity"]:
-            assert "\n" not in entity["acceptedAnswer"]["text"]
+        for locale in ("en", "fr"):
+            vals = generate.jsonld_values(locale, data)
+            assert json.loads(vals["feature_list"]) == \
+                [f[locale] for f in data["features"]]
+            assert json.loads(vals["app_languages"]) == \
+                data["app_languages"][locale]
+            assert json.loads(vals["available_languages"]) == \
+                generate.contact_languages(locale)
+            for i in range(1, 8):
+                assert vals[f"faq_a{i}"] == \
+                    generate.collapse_ws(data["faq"][f"a{i}"][locale])

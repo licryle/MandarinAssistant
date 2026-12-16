@@ -22,8 +22,9 @@ WARNINGS = []
 
 # YAML keys consumed by the generator (JSON-LD / ma_widgets blob) that have
 # no template tags of their own: exempt from the orphan check, validated
-# separately instead (parity + presence).
-GENERATOR_KEYS = {"features", "app_languages", "app_description", "ma_widgets"}
+# separately instead (parity + presence). app_description now has its own
+# {{app_description}} tag in the JSON-LD, so it is a normal content leaf.
+GENERATOR_KEYS = {"features", "app_languages", "ma_widgets"}
 
 # HTML5 void elements (no closing tag); also covers self-closed SVG shapes.
 VOID_ELEMENTS = frozenset([
