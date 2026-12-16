@@ -22,11 +22,12 @@
     <link href="/images/favicon.webp" rel="icon" media="(prefers-color-scheme: dark)">
     <link rel="apple-touch-icon" href="/images/apple-touch-icon.webp">
     <link rel="preload" href="/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="canonical" href="{{canonical}}">
-{{hreflang_links}}
+    <link rel="canonical" href="{{paths.domain}}{{route.path}}">
+    <link rel="alternate" hreflang="{{routes.0.hreflang}}" href="{{paths.domain}}{{routes.0.path}}">
+    <link rel="alternate" hreflang="{{routes.1.hreflang}}" href="{{paths.domain}}{{routes.1.path}}">
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="{{og_url}}">
+    <meta property="og:url" content="{{paths.domain}}{{route.path}}">
     <meta property="og:site_name" content="Mandarin Assistant HSK">
     <meta property="og:locale" content="{{meta.og_locale}}">
     <meta property="og:title" content="{{meta.title}}">
@@ -58,7 +59,7 @@
       "url": "https://mandarinassistant.com/",
       "name": "Mandarin Assistant HSK",
       "alternateName": "Mandarin Assistant",
-      "inLanguage": "{{meta.lang}}",
+      "inLanguage": {{meta.lang|json}},
       "publisher": {
         "@id": "https://mandarinassistant.com/#organization"
       }
@@ -77,7 +78,10 @@
         "@type": "ContactPoint",
         "email": "support@vertex8.net",
         "contactType": "customer support",
-        "availableLanguage": {{available_languages}}
+        "availableLanguage": [
+          {{locales.0|json}},
+          {{locales.1|json}}
+        ]
       },
       "sameAs": [
         "https://github.com/licryle/MandarinAssistant",
@@ -100,9 +104,23 @@
       "url": "https://mandarinassistant.com/",
       "downloadUrl": "https://mandarinassistant.com/download.html",
       "softwareHelp": "https://mandarinassistant.com/#faq",
-      "description": "{{app_description}}",
-      "featureList": {{feature_list}},
-      "inLanguage": {{app_languages}},
+      "description": {{app_description|json}},
+      "featureList": [
+        {{feature_list.0|json}},
+        {{feature_list.1|json}},
+        {{feature_list.2|json}},
+        {{feature_list.3|json}},
+        {{feature_list.4|json}},
+        {{feature_list.5|json}},
+        {{feature_list.6|json}},
+        {{feature_list.7|json}}
+      ],
+      "inLanguage": [
+        {{app_languages.0|json}},
+        {{app_languages.1|json}},
+        {{app_languages.2|json}},
+        {{app_languages.3|json}}
+      ],
       "isAccessibleForFree": true,
       "brand": {
         "@type": "Brand",
@@ -148,58 +166,58 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "{{faq.q1}}",
+          "name": {{faq.q1|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a1}}"
+            "text": {{faq.a1|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q2}}",
+          "name": {{faq.q2|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a2}}"
+            "text": {{faq.a2|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q3}}",
+          "name": {{faq.q3|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a3}}"
+            "text": {{faq.a3|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q4}}",
+          "name": {{faq.q4|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a4}}"
+            "text": {{faq.a4|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q5}}",
+          "name": {{faq.q5|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a5}}"
+            "text": {{faq.a5|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q6}}",
+          "name": {{faq.q6|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a6}}"
+            "text": {{faq.a6|collapse_ws|json}}
           }
         },
         {
           "@type": "Question",
-          "name": "{{faq.q7}}",
+          "name": {{faq.q7|json}},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{faq_a7}}"
+            "text": {{faq.a7|collapse_ws|json}}
           }
         }
       ]
@@ -208,9 +226,9 @@
       "@type": "WebPage",
       "@id": "https://mandarinassistant.com/#webpage",
       "url": "https://mandarinassistant.com/",
-      "name": "{{meta.title}}",
-      "description": "{{meta.description}}",
-      "inLanguage": "{{meta.lang}}",
+      "name": {{meta.title|json}},
+      "description": {{meta.description|json}},
+      "inLanguage": {{meta.lang|json}},
       "isPartOf": {
         "@id": "https://mandarinassistant.com/#website"
       },
@@ -229,7 +247,7 @@
       "url": "https://mandarinassistant.com/images/og-image.webp",
       "width": 4800,
       "height": 2520,
-      "caption": "{{meta.og_image_alt}}"
+      "caption": {{meta.og_image_alt|json}}
     }
   ]
 }
@@ -2358,7 +2376,22 @@
       <div id="overlay">
       </div>
     </div>
-    <script type="application/json" id="ma-widgets">{{ma_widgets}}</script>
+    <script type="application/json" id="ma-widgets">{
+  "words": {
+    "ni-hao": {{ma_widgets.ni-hao|json}},
+    "cao-mei": {{ma_widgets.cao-mei|json}},
+    "guan-xi": {{ma_widgets.guan-xi|json}},
+    "jia-ting": {{ma_widgets.jia-ting|json}},
+    "jian-she": {{ma_widgets.jian-she|json}},
+    "lian-xi": {{ma_widgets.lian-xi|json}},
+    "xi-jian-chui": {{ma_widgets.xi-jian-chui|json}},
+    "li-fa-dian": {{ma_widgets.li-fa-dian|json}},
+    "juan-fa": {{ma_widgets.juan-fa|json}},
+    "ran-fa": {{ma_widgets.ran-fa|json}},
+    "jian-dao": {{ma_widgets.jian-dao|json}},
+    "xi-fa-shui": {{ma_widgets.xi-fa-shui|json}}
+  }
+}</script>
     <script async data-framer-bundle="main" fetchpriority="low" src="/js/animator.js"></script>
     <div id="svg-templates" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="svg235161526_619">

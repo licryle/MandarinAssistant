@@ -1,5 +1,6 @@
-"""Unit tests for the substitution engine and the widget/JSON-LD builders."""
+"""Unit tests for the substitution engine and rendered JSON/JSON-LD."""
 import json
+import re
 
 import pytest
 
@@ -28,6 +29,11 @@ class TestSubstitutionEngine:
             "{{meta.title}} {{nav.locale.en_href}} {{ma_widgets}} {{ni-hao}}")
         assert found == ["meta.title", "nav.locale.en_href",
                          "ma_widgets", "ni-hao"]
+
+    def test_tag_paths_strip_filters(self):
+        tags = generate.tag_paths(
+            "{{meta.title}} {{faq.a3|collapse_ws|json}} {{locales.0|json}}")
+        assert tags == {"meta.title", "faq.a3", "locales.0"}
 
     def test_no_tags_survive_render(self, site):
         for locale, html in render_all(site).items():
@@ -59,6 +65,21 @@ class TestSubstitutionEngine:
             generate.render(route["locale"], data,
                             template + "{{meta}}", paths, route)
 
+    def test_filters_collapse_ws_and_json_escape(self, site):
+        _, paths, _ = site
+        route = paths["routes"][0]
+        data = {"x": {"en": 'line1\n  "quoted"', "fr": "deux"}}
+        html = generate.render("en", data, "{{x|collapse_ws|json}}",
+                               paths, route)
+        assert html == '"line1 \\"quoted\\""'
+
+    def test_unknown_filter_raises_valueerror(self, site):
+        data, paths, _ = site
+        route = paths["routes"][0]
+        with pytest.raises(ValueError):
+            generate.render(route["locale"], data, "{{meta.title|nope}}",
+                            paths, route)
+
     def test_route_slots_use_paths_yaml(self, site):
         data, paths, template = site
         for r in paths["routes"]:
@@ -75,9 +96,23 @@ class TestResolveAndLeaves:
                                 generate.locales(paths))
         assert generate.resolve(data, "nav.locale.en_href")["en"] == "#"
 
+    def test_resolve_list_index(self, site):
+        data, paths, _ = site
+        locales = generate.locales(paths)
+        assert generate.resolve(data, "feature_list.0") == \
+            data["feature_list"][0]
+        assert generate.is_leaf(generate.resolve(data, "feature_list.0"),
+                                locales)
+        assert generate.resolve(data, "app_languages.3") == \
+            data["app_languages"][3]
+        assert generate.resolve(data, "ma_widgets.ni-hao") == \
+            data["ma_widgets"]["ni-hao"]
+
     def test_resolve_missing_key_raises(self, site):
         with pytest.raises(KeyError):
             generate.resolve(site[0], "meta.no_such")
+        with pytest.raises(KeyError):
+            generate.resolve(site[0], "feature_list.99")
 
     def test_is_leaf_shapes(self):
         en_fr = ["en", "fr"]
@@ -89,53 +124,30 @@ class TestResolveAndLeaves:
         assert not generate.is_leaf({"en": "a", "fr": "b"},
                                     ["en", "fr", "de"])
 
-    def test_yaml_has_no_attr_nesting(self, site):
-        """Every non-generator entry is a leaf or a group of route-locale
-        leaves; groups may nest (nav.locale, revise.words,
-        testimonials.reviews)."""
+    def test_yaml_is_only_leaves_and_groups(self, site):
+        """Every content node is a leaf or a group (dict/list) of leaves;
+        lists hold indexed leaves (feature_list.0, app_languages.0)."""
         data, paths, _ = site
         locales = generate.locales(paths)
 
         def walk(prefix, node):
             if generate.is_leaf(node, locales):
                 return
-            assert isinstance(node, dict), f"{prefix} is not a group"
-            for k, v in node.items():
-                walk(f"{prefix}.{k}", v)
+            assert isinstance(node, (dict, list)), f"{prefix} is malformed"
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    walk(f"{prefix}.{k}", v)
+            else:
+                for i, v in enumerate(node):
+                    walk(f"{prefix}.{i}", v)
 
         for top, node in data.items():
-            if top in check.GENERATOR_KEYS or generate.is_leaf(node, locales):
-                continue
             walk(top, node)
 
 
-class TestMaWidgetsBuilder:
-    def test_blob_parses_and_matches_yaml(self, site):
-        data, paths, _ = site
-        for locale in generate.locales(paths):
-            blob = json.loads(generate.build_ma_widgets(data, locale))
-            assert blob == {"words": {k: p[locale]
-                                      for k, p in data["ma_widgets"].items()}}
-
-    def test_word_order_preserved(self, site):
-        data, paths, _ = site
-        blob = json.loads(generate.build_ma_widgets(
-            data, generate.locales(paths)[0]))
-        assert list(blob["words"]) == list(data["ma_widgets"])
-
-    def test_embedded_script_parses(self, site):
-        """The blob inside the rendered page must JSON.parse cleanly."""
-        for locale, html in render_all(site).items():
-            import re
-            m = re.search(r'<script type="application/json" id="ma-widgets">'
-                          r"(.*?)</script>", html, re.S)
-            assert m, f"{locale}: ma-widgets script not found"
-            json.loads(m.group(1))
-
-
 class TestJsonLdInTemplate:
-    """The JSON-LD graph is now static text in template.html; these tests
-    validate the rendered output rather than a builder."""
+    """The JSON-LD graph and JSON blob are static text in template.html;
+    these tests validate the rendered output rather than a builder."""
 
     def test_graph_is_valid_json_with_faq(self, site):
         data = site[0]
@@ -145,7 +157,8 @@ class TestJsonLdInTemplate:
             faq = [n for n in obj["@graph"] if "mainEntity" in n][0]
             assert len(faq["mainEntity"]) == 7
             app = [n for n in obj["@graph"] if "featureList" in n][0]
-            assert app["inLanguage"] == data["app_languages"][locale]
+            assert app["inLanguage"] == \
+                [leaf[locale] for leaf in data["app_languages"]]
 
     def test_faq_answers_single_line(self, site):
         for locale, html in render_all(site).items():
@@ -154,21 +167,34 @@ class TestJsonLdInTemplate:
             for entity in faq["mainEntity"]:
                 assert "\n" not in entity["acceptedAnswer"]["text"]
 
-    def test_jsonld_slots_match_content(self, site):
-        """The array/FAQ slots the generator fills must equal the i18n values."""
-        data, paths, _ = site
-        locales = generate.locales(paths)
-        for locale in locales:
-            vals = generate.jsonld_values(locale, data, locales)
-            assert json.loads(vals["feature_list"]) == \
-                [f[locale] for f in data["feature_list"]]
-            assert json.loads(vals["app_languages"]) == \
-                data["app_languages"][locale]
-            assert json.loads(vals["available_languages"]) == \
-                generate.contact_languages(locale, locales)
-            for i in range(1, 8):
-                assert vals[f"faq_a{i}"] == \
-                    generate.collapse_ws(data["faq"][f"a{i}"][locale])
+    def test_jsonld_values_match_content(self, site):
+        data, paths, template = site
+        for route in paths["routes"]:
+            loc = route["locale"]
+            html = generate.render(loc, data, template, paths, route)
+            graph = check.jsonld_of(html)[0]["@graph"]
+            faq = [n for n in graph if "mainEntity" in n][0]
+            for i, entity in enumerate(faq["mainEntity"], start=1):
+                assert entity["name"] == data["faq"][f"q{i}"][loc]
+                assert entity["acceptedAnswer"]["text"] == \
+                    generate.collapse_ws(data["faq"][f"a{i}"][loc])
+            app = [n for n in graph if "featureList" in n][0]
+            assert app["description"] == data["app_description"][loc]
+            assert app["featureList"] == \
+                [leaf[loc] for leaf in data["feature_list"]]
+            assert app["inLanguage"] == \
+                [leaf[loc] for leaf in data["app_languages"]]
+
+    def test_ma_widgets_blob_parses_and_matches_yaml(self, site):
+        data = site[0]
+        for locale, html in render_all(site).items():
+            m = re.search(r'<script type="application/json" id="ma-widgets">'
+                          r"(.*?)</script>", html, re.S)
+            assert m, f"{locale}: ma-widgets script not found"
+            blob = json.loads(m.group(1))
+            assert blob == {"words": {k: p[locale]
+                                      for k, p in data["ma_widgets"].items()}}
+            assert list(blob["words"]) == list(data["ma_widgets"])
 
 
 def smoke_paths(langs):
@@ -189,27 +215,36 @@ def smoke_paths(langs):
 
 
 def smoke_content(langs):
-    """Minimal complete content tree keyed by every language (the generator
-    eagerly builds all JSON-LD slots, incl. faq a1..a7)."""
+    """Minimal complete content tree keyed by every language."""
     leaf = {loc: f"{loc}-value" for loc in langs}
     return {
         "meta": {"title": leaf},
         "ma_widgets": {"ni-hao": leaf},
         "feature_list": [leaf],
-        "app_languages": {loc: [loc] for loc in langs},
+        "app_languages": [dict(leaf) for _ in langs],
         "faq": {f"q{i}": leaf for i in range(1, 8)}
         | {f"a{i}": leaf for i in range(1, 8)},
     }
 
 
-SMOKE_TEMPLATE = (
-    '<link rel="canonical" href="{{canonical}}">'
-    '<meta property="og:url" content="{{og_url}}">'
-    "{{hreflang_links}}"
-    "<h1>{{meta.title}}</h1>"
-    '<script type="application/json" id="ma-widgets">{{ma_widgets}}</script>'
-    "<p>{{available_languages}}</p>"
-)
+def smoke_template(langs):
+    """Unrolled template with one tag line per route/locale, as in
+    template.html (no loops in the engine)."""
+    routes = "\n".join(
+        f'<link rel="alternate" hreflang="{{{{routes.{i}.hreflang}}}}" '
+        f'href="{{{{paths.domain}}}}{{{{routes.{i}.path}}}}">'
+        for i in range(len(langs)))
+    locales = "[" + ", ".join(
+        f"{{{{locales.{i}|json}}}}" for i in range(len(langs))) + "]"
+    return (
+        f'<link rel="canonical" href="{{{{paths.domain}}}}{{{{route.path}}}}">'
+        '<meta property="og:url" content="{{paths.domain}}{{route.path}}">'
+        f"{routes}"
+        "<h1>{{meta.title}}</h1>"
+        '<script type="application/json" id="ma-widgets">'
+        '{"words": {"ni-hao": {{ma_widgets.ni-hao|json}}}}</script>'
+        f"<p>locales: {locales}</p>"
+    )
 
 
 class TestMultiLocaleRoutes:
@@ -221,21 +256,23 @@ class TestMultiLocaleRoutes:
     def test_three_locales_render(self):
         paths = smoke_paths(self.LANGS)
         data = smoke_content(self.LANGS)
+        template = smoke_template(self.LANGS)
         html = {r["locale"]: generate.render(r["locale"], data,
-                                             SMOKE_TEMPLATE, paths, r)
+                                             template, paths, r)
                 for r in paths["routes"]}
         assert set(html) == set(self.LANGS)
         for loc in self.LANGS:
             assert f"<h1>{loc}-value</h1>" in html[loc]
+            want = generate.locales_ordered(paths, loc)
+            assert f"locales: {json.dumps(want)}" in html[loc]
         assert len(set(html.values())) == len(html)
 
     def test_available_languages_primary_first(self):
-        assert generate.contact_languages("de", self.LANGS) == \
-            ["de", "en", "fr"]
         paths = smoke_paths(self.LANGS)
-        vals = generate.jsonld_values("de", smoke_content(self.LANGS),
-                                      generate.locales(paths))
-        assert json.loads(vals["available_languages"]) == ["de", "en", "fr"]
+        assert generate.locales_ordered(paths, "de") == ["de", "en", "fr"]
+        route = paths["routes"][2]
+        ctx = generate.path_context(paths, route, "de")
+        assert ctx["locales"] == ["de", "en", "fr"]
 
     def test_sitemap_covers_all_routes(self):
         paths = smoke_paths(self.LANGS)
@@ -246,7 +283,8 @@ class TestMultiLocaleRoutes:
     def test_leaf_missing_a_route_locale_is_rejected(self):
         paths = smoke_paths(self.LANGS)
         data = smoke_content(self.LANGS)
+        template = smoke_template(self.LANGS)
         data["meta"]["title"] = {"en": "a", "fr": "b"}
         route = paths["routes"][2]
         with pytest.raises(ValueError):
-            generate.render("de", data, SMOKE_TEMPLATE, paths, route)
+            generate.render("de", data, template, paths, route)

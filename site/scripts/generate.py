@@ -2,8 +2,8 @@
 """Generate one page per route from one template + one multilingual file.
 
 Sources (full design in site/design.md):
-  site/template.html        DOM with {{tag}} placeholders
-  site/content/i18n.yaml    every translatable leaf, keyed by the route locales
+  site/template.html        DOM with {{tag}} / {{tag|filter}} placeholders
+  site/content/i18n.yaml    taggable leaves, keyed by the route locales
   site/paths.yaml           domain + routes (locales, output paths)
 
 Output: site/public/ (gitignored); check.py validates the output against the
@@ -29,11 +29,25 @@ ASSETS_DIR = SITE / "assets"
 ASSET_DIRS = ["css", "js", "images", "audio", "fonts"]
 ASSET_FILES = ["download.html", "robots.txt", "llms.txt"]
 
+# Path-context roots available to every template (derived from paths.yaml,
+# never from i18n.yaml).
+CONTEXT_KEYS = {"paths", "routes", "route", "locales"}
+
 
 def collapse_ws(text):
     """JSON-LD stores FAQ answers as single-line strings; the HTML keeps the
     source line breaks. One YAML source, two renderings."""
     return re.sub(r"\s+", " ", text).strip()
+
+
+# Generic value filters usable in tags as {{path|filter}} (chainable).
+FILTERS = {
+    "json": lambda v: json.dumps(v, ensure_ascii=False),
+    "collapse_ws": collapse_ws,
+}
+
+# {{tag}} or {{tag|filter|filter}} — group 1 is the raw tag inner text.
+TAG_RE = re.compile(r"\{\{\s*([\w.-]+(?:\s*\|\s*[a-z_]+)*)\s*\}\}")
 
 
 def load_content():
@@ -49,17 +63,14 @@ def locales(paths):
     return [r["locale"] for r in paths["routes"]]
 
 
+def locales_ordered(paths, locale):
+    """Site locales with the current page's locale first."""
+    return [locale] + [l for l in locales(paths) if l != locale]
+
+
 def route_url(paths, route):
     """Absolute URL of a route: domain + its own path."""
     return paths["domain"] + route["path"]
-
-
-def hreflang_links(paths):
-    """One alternate link per route, identical on every page."""
-    return "\n".join(
-        f'    <link rel="alternate" hreflang="{r["hreflang"]}" '
-        f'href="{route_url(paths, r)}">'
-        for r in paths["routes"])
 
 
 def sitemap_xml(paths):
@@ -78,96 +89,76 @@ def sitemap_xml(paths):
 
 
 def resolve(data, key):
-    """Dotted-path lookup into the content tree."""
+    """Dotted-path lookup into a tree of dicts and lists (list indices are
+    numeric path segments, e.g. feature_list.0)."""
     node = data
     for part in key.split("."):
-        if not isinstance(node, dict) or part not in node:
-            raise KeyError(f"i18n key not found: {key!r} (missing {part!r})")
-        node = node[part]
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() \
+                and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            raise KeyError(f"key not found: {key!r} (missing {part!r})")
     return node
 
 
 def is_leaf(node, locales):
     """True for a {<locale>: str} leaf — keyed by exactly the route locales,
-    the only taggable YAML shape."""
+    the only taggable content shape."""
     return isinstance(node, dict) and set(node) == set(locales) \
         and all(isinstance(v, str) for v in node.values())
 
 
-def build_ma_widgets(data, locale):
-    """ma_widgets JSON blob from structured YAML word pairs. animator.js
-    consumes it via JSON.parse, so the formatting itself is irrelevant."""
-    words = {k: pair[locale] for k, pair in data["ma_widgets"].items()}
-    return json.dumps({"words": words}, indent=2, ensure_ascii=False)
-
-
-def contact_languages(locale, langs):
-    """ContactPoint.availableLanguage: the page's own language first."""
-    primary = locale.split("-")[0]
-    return [primary] + [l for l in langs if l != primary]
-
-
-def json_array(indent, items):
-    """Render a JSON array of scalars exactly as json.dumps(indent=2) would:
-    elements at `indent` spaces, the closing bracket at `indent - 2`. Used to
-    fill the JSON-LD array slots in template.html so the static block matches
-    the previous builder output byte-for-byte."""
-    body = ",\n".join(
-        " " * indent + json.dumps(item, ensure_ascii=False) for item in items)
-    return "[\n" + body + "\n" + " " * (indent - 2) + "]"
-
-
-def jsonld_values(locale, data, langs):
-    """Per-locale values for the JSON-LD array slots in template.html.
-    featureList / inLanguage keys sit at column 6 (indent 8); availableLanguage
-    sits at column 8 (indent 10). The FAQ answer slots use distinct names from
-    the HTML {{faq.aN}} tags because the single substitution pass is
-    context-free: JSON-LD needs collapse_ws() while the HTML keeps line breaks.
-    """
+def path_context(paths, route, locale):
+    """Route/path inputs available to every template, from paths.yaml."""
     return {
-        "available_languages": json_array(10, contact_languages(locale, langs)),
-        "feature_list": json_array(8, [f[locale] for f in data["feature_list"]]),
-        "app_languages": json_array(8, data["app_languages"][locale]),
-        **{f"faq_a{i}": collapse_ws(data["faq"][f"a{i}"][locale])
-           for i in range(1, 8)},
+        "paths": paths,
+        "routes": paths["routes"],
+        "route": route,
+        "locales": locales_ordered(paths, locale),
     }
 
 
-# Slot names jsonld_values() fills — generator-provided, so check.py exempts
-# them from the "template tag must resolve to a content leaf" orphan check.
-JSONLD_SLOTS = {"available_languages", "feature_list", "app_languages"} | {
-    f"faq_a{i}" for i in range(1, 8)}
+def tag_value(name, data, paths, route, locale):
+    """Resolve a tag path to its string value: a content leaf selected for
+    `locale`, or a scalar from the path context."""
+    root = path_context(paths, route, locale) \
+        if name.split(".", 1)[0] in CONTEXT_KEYS else data
+    node = resolve(root, name)
+    if is_leaf(node, locales(paths)):
+        return node[locale]
+    if isinstance(node, str):
+        return node
+    raise ValueError(f"tag {{{{{name}}}}}: not a content leaf or scalar: "
+                     f"{node!r}")
 
-# One substitution engine for the whole template. Tags come in two flavors:
-# generator-provided (derived from paths.yaml, JSON-LD arrays, ma_widgets) and
-# content leaves ({{tag}} -> the i18n.yaml value for the locale).
-TAG_RE = re.compile(r"\{\{([\w.-]+)\}\}")
-PATH_SLOTS = {"canonical", "og_url", "hreflang_links"}
-GENERATOR_SLOTS = PATH_SLOTS | {"ma_widgets"} | JSONLD_SLOTS
+
+def apply_filters(value, names, name):
+    for f in names:
+        if f not in FILTERS:
+            raise ValueError(f"tag {{{{{name}}}}}: unknown filter {f!r}")
+        value = FILTERS[f](value)
+    return value
+
+
+def parse_tag(inner):
+    """Split raw tag inner text into (dotted path, [filter names])."""
+    parts = [p.strip() for p in inner.split("|")]
+    return parts[0], parts[1:]
+
+
+def tag_paths(template):
+    """Base paths of every tag in the template (filters stripped)."""
+    return {parse_tag(inner)[0] for inner in TAG_RE.findall(template)}
 
 
 def render(locale, data, template, paths, route):
-    """Single substitution pass over {{tag}} placeholders."""
-    langs = locales(paths)
-    path_values = {
-        "canonical": route_url(paths, route),
-        "og_url": route_url(paths, route),
-        "hreflang_links": hreflang_links(paths),
-    }
-    jsonld_values_ = jsonld_values(locale, data, langs)
-
+    """Single substitution pass over {{tag}} / {{tag|filter}} placeholders."""
     def repl(m):
-        name = m.group(1)
-        if name == "ma_widgets":
-            return build_ma_widgets(data, locale)
-        if name in path_values:
-            return path_values[name]
-        if name in jsonld_values_:
-            return jsonld_values_[name]
-        node = resolve(data, name)
-        if not is_leaf(node, langs):
-            raise ValueError(f"tag {{{{{name}}}}}: not a content leaf: {node!r}")
-        return node[locale]
+        name, filters = parse_tag(m.group(1))
+        value = tag_value(name, data, paths, route, locale)
+        return apply_filters(value, filters, name)
 
     html = TAG_RE.sub(repl, template)
     if TAG_RE.search(html):

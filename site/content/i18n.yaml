@@ -122,16 +122,14 @@ feature_list:
 - en: Local or Google Drive backup
   fr: Sauvegarde locale ou Google Drive
 app_languages:
-  en:
-  - en
-  - fr
-  - es
-  - zh-Hans
-  fr:
-  - fr
-  - en
-  - es
-  - zh-Hans
+  - en: en
+    fr: fr
+  - en: fr
+    fr: en
+  - en: es
+    fr: es
+  - en: zh-Hans
+    fr: zh-Hans
 app_description:
   en: "Mandarin Assistant HSK is an Android and iOS app for learning Mandarin: a Chinese-English dictionary, HSK lists, OCR, a home screen widget and Anki sync. It works offline, requires no account, and is free on Android."
   fr: "Mandarin Assistant HSK est une application Android et iOS pour apprendre le mandarin : dictionnaire chinois-français, listes HSK, OCR, widget d'écran d'accueil et synchronisation Anki. Elle fonctionne hors ligne, sans compte, et est gratuite sur Android."

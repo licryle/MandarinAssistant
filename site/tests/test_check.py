@@ -59,10 +59,12 @@ class TestLeafCollection:
         assert "faq.q1" in leaves
         assert "nav.locale.en_href" in leaves
 
-    def test_generator_keys_are_excluded(self):
-        leaves = check.collect_leaves(generate.load_content(), site_locales())
-        for key in check.GENERATOR_KEYS:
-            assert not any(leaf.startswith(key) for leaf in leaves)
+    def test_list_items_are_indexed_leaves(self):
+        leaves = set(check.collect_leaves(generate.load_content(),
+                                         site_locales()))
+        assert "feature_list.0" in leaves
+        assert "app_languages.3" in leaves
+        assert "ma_widgets.ni-hao" in leaves
 
     def test_every_collected_leaf_resolves(self):
         data = generate.load_content()
@@ -72,19 +74,40 @@ class TestLeafCollection:
 
 
 class TestOrphans:
-    def test_tag_into_generator_group_is_allowed(self):
-        """{{ma_widgets.ni-hao}} and friends: tags that point directly into a
-        generator group pass direction 1 by resolving, not by leaf membership."""
+    def test_matching_leaves_and_context_tags_pass(self):
         data = generate.load_content()
+        paths = generate.load_paths()
         locs = site_locales()
-        tags = set(check.collect_leaves(data, locs)) | {"ma_widgets.ni-hao"}
-        check.check_orphans(tags, data, locs)
+        tags = set(check.collect_leaves(data, locs)) | {
+            "paths.domain", "route.path", "routes.0.hreflang", "locales.0"}
+        check.check_orphans(tags, data, locs, paths)
         assert check.PROBLEMS == []
 
-    def test_tag_into_generator_group_must_resolve(self):
+    def test_unknown_content_tag_is_reported(self):
         data = generate.load_content()
-        check.check_orphans({"ma_widgets.no-such-word"}, data, site_locales())
-        assert any("orphan tag" in p and "ma_widgets.no-such-word" in p
+        paths = generate.load_paths()
+        locs = site_locales()
+        tags = set(check.collect_leaves(data, locs)) | {"ma_widgets.no-word"}
+        check.check_orphans(tags, data, locs, paths)
+        assert any("orphan tag" in p and "ma_widgets.no-word" in p
+                   for p in check.PROBLEMS)
+
+    def test_unresolved_context_tag_is_reported(self):
+        data = generate.load_content()
+        paths = generate.load_paths()
+        locs = site_locales()
+        tags = set(check.collect_leaves(data, locs)) | {"routes.9.hreflang"}
+        check.check_orphans(tags, data, locs, paths)
+        assert any("orphan tag" in p and "routes.9.hreflang" in p
+                   for p in check.PROBLEMS)
+
+    def test_unreferenced_content_leaf_is_reported(self):
+        data = generate.load_content()
+        paths = generate.load_paths()
+        locs = site_locales()
+        tags = set(check.collect_leaves(data, locs)) - {"meta.title"}
+        check.check_orphans(tags, data, locs, paths)
+        assert any("orphan content" in p and "meta.title" in p
                    for p in check.PROBLEMS)
 
 
@@ -96,24 +119,27 @@ class TestMultiLocaleParity:
     def parity_data(self, langs):
         leaf = {loc: f"{loc}-value" for loc in langs}
         return {
+            "meta": {"title": leaf},
             "feature_list": [leaf],
-            "app_languages": {loc: [loc] for loc in langs},
-            "app_description": leaf,
+            "app_languages": [dict(leaf)],
             "ma_widgets": {"ni-hao": leaf},
         }
 
     def test_three_locale_content_passes(self):
-        check.check_parity(self.parity_data(self.LANGS),
-                           set(generate.PATH_SLOTS), self.LANGS)
+        check.check_parity(self.parity_data(self.LANGS), self.LANGS)
         assert check.PROBLEMS == []
 
     def test_missing_third_locale_is_reported(self):
         data = self.parity_data(self.LANGS)
-        del data["app_languages"]["de"]
-        check.check_parity(data, set(generate.PATH_SLOTS), self.LANGS)
-        assert any("app_languages.de" in p for p in check.PROBLEMS)
-        assert not any("app_languages.en" in p or "app_languages.fr" in p
-                       for p in check.PROBLEMS)
+        del data["app_languages"][0]["de"]
+        check.check_parity(data, self.LANGS)
+        assert any("app_languages.0" in p for p in check.PROBLEMS)
+
+    def test_empty_value_is_reported(self):
+        data = self.parity_data(self.LANGS)
+        data["meta"]["title"]["fr"] = ""
+        check.check_parity(data, self.LANGS)
+        assert any("meta.title" in p and "fr" in p for p in check.PROBLEMS)
 
     def test_duplicate_route_locales_are_rejected(self, monkeypatch):
         paths = generate.load_paths()

@@ -21,12 +21,19 @@ gitignored — never edit or commit it).
    structures diverge.
 3. **Respect the single-source rules:**
    - FAQ: `faq.q1`–`q7` / `faq.a1`–`a7` feed BOTH the HTML FAQ section and the
-     JSON-LD `FAQPage` block. One edit updates both — never hand-edit the
-     JSON-LD in `template.html` for content changes.
-   - `ma_widgets`: edit the YAML word pairs; the JSON blob is generated.
-   - Pure text edits must not restructure generator-consumed keys
-     (`feature_list`, `app_languages` lists). Adding/removing items there is a
-     structural change — let `check.py` errors guide you.
+     JSON-LD `FAQPage` block (the template repeats each leaf with `|json` /
+     `|collapse_ws|json` filters). One edit updates both — never hand-edit the
+     JSON-LD in `template.html` for content changes. Keep the `q1`–`q7` /
+     `a1`–`a7` key names: the template's unrolled tags reference them by index.
+   - `ma_widgets`: edit the YAML word pairs under their pinyin ids
+     (`ma_widgets.ni-hao` etc.); the template tags them plainly for visible
+     text and with `|json` inside the `<script id="ma-widgets">` blob. The
+     pinyin ids are consumed by `animator.js` — never rename or remove them.
+   - Pure text edits must not restructure list keys (`feature_list`,
+     `app_languages`). The template carries unrolled `{{feature_list.N|json}}`
+     / `{{app_languages.N|json}}` lines, so adding/removing items means
+     editing template + YAML together — that's a structural change
+     (`site-design-edit` skill); let `check.py` errors guide you.
 4. **Match the YAML style.** Double-quoted scalars (quote anything containing
    `:` or starting with a special character); `|-2` block scalars for
    multi-line values; consistent indentation.

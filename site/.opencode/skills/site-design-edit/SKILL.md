@@ -16,15 +16,26 @@ generated — never edit it.
 
 - **One template, both locales.** Any DOM/CSS change applies to EN and FR
   automatically; don't create locale-specific markup.
-- **Generator slots stay generator-provided:** `{{meta.*}}`, `{{canonical}}`,
-  `{{og_url}}`, `{{hreflang_links}}`, `{{ma_widgets}}`. Never hardcode their
-  values or remove them from the head/widget blocks.
-- **JSON-LD block** (the static `<script>` in `template.html`): substitution
-  there is plain `{{tag}}` only. FAQ answers inside it use the
-  generator-provided collapsed slots `faq_a1`–`faq_a7` (distinct from the HTML
-  FAQ's `faq.aN`). Keep the block valid JSON when editing around those slots.
+- **Tags:** `{{tag}}` resolves dotted paths (`{{meta.title}}`), hyphens
+  (`{{ma_widgets.ni-hao}}`), list indices (`{{feature_list.0|json}}`), and
+  filters: `|json` and `|collapse_ws`. Path-context roots from `paths.yaml` —
+  `{{paths.domain}}`, `{{route.path}}`, `{{routes.N.path}}`,
+  `{{routes.N.hreflang}}`, `{{locales.N|json}}` — are generator-provided, not
+  YAML leaves; never hardcode their values.
+- **Arrays are unrolled in the template, no loops.** JSON-LD arrays
+  (`{{feature_list.N|json}}`, `{{app_languages.N|json}}`), the
+  `<script id="ma-widgets">` blob, hreflang links, and available-language
+  lists are already-expanded `{{tag}}` lines. Adding/removing an item means
+  editing the template lines AND the YAML lists together — keep both in sync.
+- **JSON-LD block** (the static `<script>` in `template.html`): keep the block
+  valid JSON when editing around the unrolled tags. FAQ answers use
+  `{{faq.aN|collapse_ws|json}}` and questions `{{faq.qN|json}}` — the same
+  YAML leaves as the HTML FAQ, so content edits touch only `i18n.yaml`.
+- **Widget pinyin ids are contract:** `animator.js` reads the
+  `ma_widgets.<pinyin-id>` keys; never rename or remove an id.
 - **HTML tag balance** is validated by `check.py` — keep the DOM well-formed.
-- Every new `{{tag}}` must exist as an `en:`/`fr:` leaf in `i18n.yaml`.
+- Every new content `{{tag}}` must exist as an `en:`/`fr:` leaf in
+  `i18n.yaml` (the orphan check fails otherwise).
 
 ## Workflow (iterative — expect several rounds)
 

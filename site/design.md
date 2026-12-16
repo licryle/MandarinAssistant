@@ -68,8 +68,11 @@ routes:
 Everything route-related is derived from this file: output paths, per-route
 `canonical`/`og:url`, `hreflang` alternates, `sitemap.xml`, and the content
 language set itself (`generate.locales(paths)` — the pipeline has no built-in
-language list). Adding a locale = adding a route here + adding its content
-keys.
+language list). Templates reference the routes through path-context tags
+(`{{paths.domain}}`, `{{route.path}}`, `{{routes.N.hreflang}}`,
+`{{locales.N}}`) unrolled like content arrays. Adding a locale = adding a route
+here + adding its values to every leaf + adding matching template tag lines
+(orphan and SEO checks enforce coverage).
 
 ## content/i18n.yaml — one file, per-key language map
 
@@ -119,40 +122,67 @@ nav:
     fr_class: { en: locale-switch__option,
                  fr: "locale-switch__option locale-switch__option--active" }
 
-ma_widgets:                  # word → pair; the generator emits the JSON blob
+ma_widgets:                  # word → pair; template unrolls the JSON blob
   ni-hao: { en: Hello, fr: Bonjour }
   cao-mei: { en: Strawberry, fr: Fraise }
 ```
 
-Generator-consumed keys have no template tag of their own; `check.py` exempts
-them from the orphan check and validates them field-by-field instead:
-`feature_list` (list → JSON-LD featureList), `app_languages` (per-locale lists →
-JSON-LD inLanguage), `app_description` (JSON-LD description).
+Every key is a normal leaf or group; lists hold leaves indexed by position
+(`feature_list.0`, `app_languages.0`). `app_languages` is a list of locale
+leaves so each JSON-LD `inLanguage` array slot is tag-addressable:
+
+```yaml
+app_languages:
+  - { en: en, fr: fr }
+  - { en: fr, fr: en }
+  - { en: es, fr: es }
+  - { en: zh-Hans, fr: zh-Hans }
+```
+
+Adding/removing a list item is structural: it needs both a YAML entry and a
+matching unrolled `{{...}}` tag line in `template.html`; `check.py`'s orphan
+check fails if either side is missing.
 
 ## Template tags
 
-`template.html` is the DOM with `{{tag}}` placeholders — nothing is stripped
-from the output. One substitution engine fills them all; tag names may contain
-dots and hyphens (`{{meta.title}}`, `{{nav.locale.en_href}}`).
+`template.html` is the DOM with `{{tag}}` / `{{tag|filter}}` placeholders —
+nothing is stripped from the output. One substitution engine fills them all;
+tag names use dotted paths and may contain hyphens (`{{meta.title}}`,
+`{{nav.locale.en_href}}`), numeric list indices (`{{feature_list.0}}`,
+`{{ma_widgets.ni-hao}}`), or path-context roots (`{{paths.domain}}`,
+`{{route.path}}`, `{{routes.0.hreflang}}`, `{{locales.1|json}}`).
 
-- **Content tags** resolve to an `en:`/`fr:` leaf in i18n.yaml. A tag may occur
-  more than once (the nav exists in desktop and mobile variants): every
-  occurrence is replaced — one edit fixes both.
-- **Generator tags** come from the pipeline, not from content:
-  `{{canonical}}`, `{{og_url}}`, `{{hreflang_links}}` (paths.yaml + route),
-  `{{jsonld}}` (the JSON-LD graph), `{{ma_widgets}}` (the word JSON blob).
-- An unknown tag or a tag that does not resolve to a leaf aborts generation;
-  unfilled tags abort it too — nothing half-substituted can be written.
+- **Content tags** resolve to a route-locale leaf in i18n.yaml, selecting the
+  current route's locale. A tag may occur more than once (the nav exists in
+  desktop and mobile variants; FAQ answers feed both HTML and JSON-LD): every
+  occurrence is replaced — one edit fixes all.
+- **Path-context tags** come from `paths.yaml`, not content: `paths`, `routes`
+  (indexed list), `route`, and `locales` (the route locales, current page's
+  locale first).
+- **Filters** are chainable: `|json` JSON-string-escapes a value
+  (`json.dumps(..., ensure_ascii=False)`), `|collapse_ws` collapses whitespace
+  to one line (for FAQ answers in JSON-LD). Example:
+  `"text": {{faq.a3|collapse_ws|json}}`.
+- **No loops in the engine; the template is already unrolled.** The full
+  JSON-LD graph and the `<script id="ma-widgets">` JSON blob are static
+  template text with one tag per array element / map entry:
+  `{{feature_list.0|json}}`, `{{app_languages.2|json}}`,
+  `{{locales.0|json}}`, `{{ma_widgets.ni-hao|json}}`,
+  `{{faq.q1|json}}`, `{{faq.a1|collapse_ws|json}}`. Engine helpers for
+  building JSON arrays, the widget blob, contact languages, or JSON-LD values
+  do not exist.
+- An unknown tag, unknown filter, tag that does not resolve to a leaf/scalar,
+  or unfilled tag aborts generation — nothing half-substituted is written.
 
 ## generate.py
 
 1. Read `paths.yaml`, `content/i18n.yaml`, `template.html`.
-2. Per route: one substitution pass over every `{{tag}}` — generator tags from
-   paths.yaml / the JSON-LD builder / the ma_widgets JSON builder, content
-   tags from i18n.yaml — and write `public/<out>`. The JSON-LD graph
-   (`WebSite`, `SoftwareApplication`, `FAQPage`) is built from the same keys
-   the HTML renders, so FAQ text exists once per locale and HTML vs structured
-   data cannot diverge.
+2. Per route: one substitution pass over every `{{tag}}` / `{{tag|filter}}` —
+   content leaves selected by the route locale, path-context tags from
+   paths.yaml, filters applied — and write `public/<out>`. No page-specific
+   builders: the JSON-LD graph (`WebSite`, `SoftwareApplication`, `FAQPage`)
+   and ma-widgets blob live in the template with ordinary tags, so FAQ text
+   exists once per locale and HTML vs structured data cannot diverge.
 3. Copy `assets/` verbatim into `public/`.
 4. Write `public/sitemap.xml` from `paths.yaml` (all routes, including `/fr/`).
 
@@ -163,18 +193,20 @@ Deterministic, offline, fast (~16 MB asset copy).
 Blocking checks — fails fast with actionable messages (key name, route, file):
 
 1. **Orphans, both directions:** template `{{tag}}`s ≡ i18n.yaml leaves
-   (generator-consumed keys exempt, validated separately instead).
-2. **Parity:** every leaf carries non-empty `en:` and `fr:`; `feature_list`,
-   `app_languages`, `app_description`, `ma_widgets` checked field-by-field.
+   (including list-indexed leaves); path-context tags must resolve to a scalar
+   for every route.
+2. **Parity:** every leaf carries a non-empty value for every route locale;
+   any dict/list node that is not a valid route-locale leaf or group (missing
+   a locale, wrong value type) is reported.
 3. **Dry-run:** render each locale twice into memory (idempotent); if
    `public/` exists, byte-compare (staleness: content edited but not
    regenerated).
-4. **Presence:** every leaf value appears in the output; no leftover tags;
-   the ma_widgets blob parses and matches the YAML; JSON-LD FAQ/features/
-   description/inLanguage match the sources.
+4. **Presence:** every leaf value appears in every locale's output; no
+   leftover tags; every `application/json` and `application/ld+json` script
+   block parses.
 5. **Assets:** every `src`/`href` reference resolves to a file.
-6. **SEO:** JSON-LD parses as JSON; `hreflang` covers all routes; sitemap
-   covers all routes; each page's canonical equals `domain + its own path`.
+6. **SEO:** `hreflang` covers all routes; sitemap covers all routes; each
+   page's canonical and `og:url` equal `domain + its own path`.
 7. **HTML tag balance:** stdlib `HTMLParser` walk; void elements and
    self-closed SVG shapes handled.
 
@@ -196,11 +228,13 @@ since hooks are not cloned) installs `.git/hooks/pre-commit`, which runs
 staged. Python + pytest live in the **root** devShell (not a nested site
 flake) so the hook works from any commit location.
 
-The suite covers the substitution engine (tag regex, unknown/non-leaf tag
-errors, idempotency), the widget/JSON-LD builders (JSON round-trip, FAQ
-single-source), checker internals (`TagBalanceParser`, leaf collection,
-CSS/JS token extraction, orphan-CSS regression) and an end-to-end
-`check.main()` run.
+The suite covers the substitution engine (tag/filter parsing, list-index and
+path-context resolution, unknown tag/filter and non-leaf errors, idempotency),
+rendered JSON-LD/JSON values (single-source vs YAML, widget order, FAQ
+single-line), a synthetic 3-locale fixture, checker internals
+(`TagBalanceParser`, leaf collection incl. lists, parity/orphan validation,
+CSS/JS token extraction, orphan-CSS regression) and an end-to-end `check.main()`
+run.
 
 ## Migration acceptance criteria
 
@@ -214,6 +248,9 @@ CSS/JS token extraction, orphan-CSS regression) and an end-to-end
 ## Risks
 
 - JSON-LD formatting match (mitigation: semantic comparison fallback).
+- Unrolled template arrays: adding a feature/widget/route/locale/FAQ item
+  requires editing both the YAML and `template.html`; the orphan and SEO
+  checks catch missing halves, `|json` escapes JSON strings.
 - Word-span headings: translated values must preserve `<span>` structure or
   `animator.js` degrades.
 - Hook not cloned across machines (mitigation: installer in flake shellHook).

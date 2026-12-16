@@ -20,11 +20,8 @@ import generate  # noqa: E402
 PROBLEMS = []
 WARNINGS = []
 
-# YAML keys consumed by the generator (JSON-LD / ma_widgets blob) that have
-# no template tags of their own: exempt from the orphan check, validated
-# separately instead (parity + presence). app_description now has its own
-# {{app_description}} tag in the JSON-LD, so it is a normal content leaf.
-GENERATOR_KEYS = {"feature_list", "app_languages", "ma_widgets"}
+# JSON script blocks (application/json, application/ld+json) are parsed for
+# validity; content leaves are checked for presence in the HTML output.
 
 # HTML5 void elements (no closing tag); also covers self-closed SVG shapes.
 VOID_ELEMENTS = frozenset([
@@ -58,18 +55,24 @@ def warn(msg):
 
 
 def resolve(data, key):
+    """Dotted-path lookup into a tree of dicts and lists (numeric segments
+    index lists, e.g. feature_list.0)."""
     node = data
     for part in key.split("."):
-        if not isinstance(node, dict) or part not in node:
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() \
+                and int(part) < len(node):
+            node = node[int(part)]
+        else:
             return None
-        node = node[part]
     return node
 
 
 def collect_leaves(data, locales):
     """Dotted paths of every taggable {<locale>: str} leaf, keyed by the
-    route locales. Groups (meta, faq, nav, ...) are descended into;
-    generator-only keys are skipped."""
+    route locales. Groups (dicts) and lists are descended into; list
+    elements use numeric path segments."""
     leaves = []
 
     def walk(prefix, node):
@@ -78,24 +81,36 @@ def collect_leaves(data, locales):
         elif isinstance(node, dict):
             for k, v in node.items():
                 walk(f"{prefix}.{k}" if prefix else k, v)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(f"{prefix}.{i}", v)
 
     for top, node in data.items():
-        if top in GENERATOR_KEYS:
-            continue
         walk(top, node)
     return leaves
 
 
-def check_orphans(tags, data, locales):
+def check_orphans(tags, data, locales, paths):
     leaves = set(collect_leaves(data, locales))
-    # Direction 1: every content tag resolves to a leaf. Tags may point
-    # directly into a generator group (e.g. {{ma_widgets.ni-hao}}): those
-    # are outside the leaf set by design, so they pass by resolving instead.
-    for key in sorted(tags - generate.GENERATOR_SLOTS):
+    # Direction 1: every template tag is a content leaf, or a path-context
+    # tag ({{paths.*}}, {{routes.N.*}}, {{route.*}}, {{locales.N}})
+    # resolving to a scalar for every route.
+    for key in sorted(tags):
         if key in leaves:
             continue
-        if key.split(".", 1)[0] in GENERATOR_KEYS \
-                and generate.is_leaf(resolve(data, key), locales):
+        if key.split(".", 1)[0] in generate.CONTEXT_KEYS:
+            for route in paths["routes"]:
+                try:
+                    value = generate.tag_value(key, data, paths, route,
+                                               route["locale"])
+                except (KeyError, ValueError) as e:
+                    fail(f"orphan tag: path-context tag {{{{{key}}}}} "
+                         f"does not resolve for route {route['path']}: {e}")
+                    break
+                if not isinstance(value, str):
+                    fail(f"orphan tag: path-context tag {{{{{key}}}}} is "
+                         f"not a scalar value")
+                    break
             continue
         fail(f"orphan tag: template {{{{{key}}}}} does not resolve to a "
              f"content leaf in i18n.yaml")
@@ -112,56 +127,24 @@ def check_nonempty(prefix, node, locales):
             fail(f"parity: {prefix!r} missing/empty {loc} value")
 
 
-def check_parity(data, tags, locales):
-    # Route-derived slots come from paths.yaml, not from content.
-    missing = generate.PATH_SLOTS - tags
-    if missing:
-        fail(f"parity: template missing route-derived slots: "
-             f"{sorted(missing)}")
-    # feature_list: list of {<locale>: str}; app_languages: per-locale lists.
-    feats = data.get("feature_list", [])
-    if not isinstance(feats, list) or not feats:
-        fail("parity: feature_list missing/empty")
-    else:
-        for i, item in enumerate(feats):
-            check_nonempty(f"feature_list[{i}]", item, locales)
-    app_langs = data.get("app_languages", {})
-    app_lists = {loc: app_langs.get(loc) for loc in locales}
-    for loc, lst in app_lists.items():
-        if not isinstance(lst, list) or not lst:
-            fail(f"parity: app_languages.{loc} missing/empty")
-    lengths = {loc: len(lst) for loc, lst in app_lists.items()
-               if isinstance(lst, list)}
-    if len(set(lengths.values())) > 1:
-        fail(f"parity: app_languages length mismatch: {lengths}")
-    check_nonempty("app_description", data.get("app_description", {}), locales)
-    # ma_widgets: word pairs feed the JSON blob; every locale non-empty.
-    widgets = data.get("ma_widgets", {})
-    if not isinstance(widgets, dict) or not widgets:
-        fail("parity: ma_widgets missing/empty")
-    else:
-        for k, pair in widgets.items():
-            check_nonempty(f"ma_widgets.{k}", pair, locales)
-    # All tag-targeted leaves (meta.*, faq.*, body copy, ...): non-empty.
-    for leaf in sorted(set(collect_leaves(data, locales)) & tags):
-        check_nonempty(leaf, resolve(data, leaf), locales)
+def check_parity(data, locales):
+    """Every node is either a route-locale leaf with non-empty values in
+    every locale, or a group (dict/list) of them. Forgetting a locale on
+    any leaf is caught as a malformed node."""
+    def walk(prefix, node):
+        if generate.is_leaf(node, locales):
+            check_nonempty(prefix, node, locales)
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                walk(f"{prefix}.{k}" if prefix else k, v)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(f"{prefix}.{i}", v)
+        else:
+            fail(f"parity: {prefix!r} is not a route-locale leaf or group")
 
-
-def find_node(obj, key):
-    """First dict node (depth-first) containing `key`."""
-    if isinstance(obj, dict):
-        if key in obj:
-            return obj
-        for v in obj.values():
-            r = find_node(v, key)
-            if r is not None:
-                return r
-    elif isinstance(obj, list):
-        for v in obj:
-            r = find_node(v, key)
-            if r is not None:
-                return r
-    return None
+    for top, node in data.items():
+        walk(top, node)
 
 
 def jsonld_of(html):
@@ -176,55 +159,25 @@ def jsonld_of(html):
         return None, html
 
 
-def check_presence(outputs, data, tags, locales):
-    content_tags = set(collect_leaves(data, locales)) \
-        & (tags - generate.GENERATOR_SLOTS)
+def check_presence(outputs, data, locales):
+    """Every leaf value appears in every locale's output, no unfilled tags
+    survive, and every JSON script block parses."""
+    leaves = collect_leaves(data, locales)
     for locale, html in outputs.items():
         if generate.TAG_RE.search(html):
             fail(f"presence: unfilled tag in {locale} output")
-        for key in sorted(content_tags):
+        for key in leaves:
             if resolve(data, key)[locale] not in html:
                 fail(f"presence: value of tag {key!r} ({locale}) not "
                      f"found in output")
-        # ma_widgets blob: must parse and match the YAML word pairs.
-        m = re.search(r'<script type="application/json" id="ma-widgets">'
-                      r"(.*?)</script>", html, re.S)
-        if m is None:
-            fail(f"presence: ma-widgets script not found in {locale} output")
-        else:
+        for m in re.finditer(
+                r'<script type="application/(?:ld\+)?json"[^>]*>'
+                r"(.*?)</script>", html, re.S):
             try:
-                blob = json.loads(m.group(1))
+                json.loads(m.group(1))
             except json.JSONDecodeError as e:
-                fail(f"presence: ma-widgets blob is not valid JSON "
+                fail(f"presence: JSON script block is not valid JSON "
                      f"({locale}): {e}")
-            else:
-                want = {"words": {k: p[locale]
-                                  for k, p in data["ma_widgets"].items()}}
-                if blob != want:
-                    fail(f"presence: ma-widgets blob ({locale}) does not "
-                         f"match i18n.yaml word pairs")
-        # JSON-LD carries FAQ/features/app fields: verify the locale values
-        # are present field-by-field (FAQ answers collapsed to one line).
-        ld, _ = jsonld_of(html)
-        faq_node = find_node(ld, "mainEntity")
-        sa_node = find_node(ld, "featureList")
-        if faq_node is None or sa_node is None:
-            fail(f"presence: JSON-LD FAQPage/SoftwareApplication node not "
-                 f"found in {locale} output")
-            continue
-        for i, entity in enumerate(faq_node["mainEntity"], start=1):
-            q = data["faq"][f"q{i}"][locale]
-            a = generate.collapse_ws(data["faq"][f"a{i}"][locale])
-            if entity["name"] != q:
-                fail(f"presence: JSON-LD FAQ q{i} ({locale}) mismatch")
-            if entity["acceptedAnswer"]["text"] != a:
-                fail(f"presence: JSON-LD FAQ a{i} ({locale}) mismatch")
-        if sa_node["description"] != data["app_description"][locale]:
-            fail(f"presence: JSON-LD app_description ({locale}) mismatch")
-        if sa_node["featureList"] != [f[locale] for f in data["feature_list"]]:
-            fail(f"presence: JSON-LD featureList ({locale}) mismatch")
-        if sa_node["inLanguage"] != data["app_languages"][locale]:
-            fail(f"presence: JSON-LD inLanguage ({locale}) mismatch")
 
 
 def check_seo(outputs, paths, sitemap):
@@ -379,13 +332,13 @@ def main():
     data = generate.load_content()
     paths = generate.load_paths()
     template = generate.TEMPLATE_PATH.read_text(encoding="utf-8")
-    tags = set(generate.TAG_RE.findall(template))
+    tags = generate.tag_paths(template)
     langs = generate.locales(paths)
     if len(set(langs)) != len(langs):
         fail(f"routes: duplicate locales in paths.yaml: {langs}")
 
-    check_orphans(tags, data, langs)
-    check_parity(data, tags, langs)
+    check_orphans(tags, data, langs, paths)
+    check_parity(data, langs)
 
     # Dry-run: render each locale twice into memory (idempotent), then
     # compare against public/ if it exists (staleness).
@@ -409,7 +362,7 @@ def main():
         fail(f"stale: public/sitemap.xml does not match generated output "
              f"(run generate.py)")
 
-    check_presence(outputs, data, tags, langs)
+    check_presence(outputs, data, langs)
     check_seo(outputs, paths, sitemap)
     check_assets(outputs)
     check_valid_html(outputs)
