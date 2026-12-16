@@ -65,6 +65,22 @@ class TestLeafCollection:
             assert generate.is_leaf(check.resolve(data, leaf))
 
 
+class TestOrphans:
+    def test_tag_into_generator_group_is_allowed(self):
+        """{{ma_widgets.ni-hao}} and friends: tags that point directly into a
+        generator group pass direction 1 by resolving, not by leaf membership."""
+        data = generate.load_content()
+        tags = set(check.collect_leaves(data)) | {"ma_widgets.ni-hao"}
+        check.check_orphans(tags, data)
+        assert check.PROBLEMS == []
+
+    def test_tag_into_generator_group_must_resolve(self):
+        data = generate.load_content()
+        check.check_orphans({"ma_widgets.no-such-word"}, data)
+        assert any("orphan tag" in p and "ma_widgets.no-such-word" in p
+                   for p in check.PROBLEMS)
+
+
 class TestCssTokens:
     def test_url_noise_is_not_a_class(self):
         tokens = check.css_class_tokens()

@@ -87,11 +87,17 @@ def collect_leaves(data):
 
 def check_orphans(tags, data):
     leaves = set(collect_leaves(data))
-    # Direction 1: every content tag resolves to a leaf.
+    # Direction 1: every content tag resolves to a leaf. Tags may point
+    # directly into a generator group (e.g. {{ma_widgets.ni-hao}}): those
+    # are outside the leaf set by design, so they pass by resolving instead.
     for key in sorted(tags - generate.GENERATOR_SLOTS):
-        if key not in leaves:
-            fail(f"orphan tag: template {{{{{key}}}}} does not resolve to a "
-                 f"content leaf in i18n.yaml")
+        if key in leaves:
+            continue
+        if key.split(".", 1)[0] in GENERATOR_KEYS \
+                and generate.is_leaf(resolve(data, key)):
+            continue
+        fail(f"orphan tag: template {{{{{key}}}}} does not resolve to a "
+             f"content leaf in i18n.yaml")
     # Direction 2: every leaf is referenced by a tag.
     for leaf in sorted(leaves - tags):
         fail(f"orphan content: i18n.yaml key {leaf!r} is not used by "

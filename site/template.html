@@ -29,8 +29,8 @@
     <meta property="og:url" content="{{og_url}}">
     <meta property="og:site_name" content="Mandarin Assistant HSK">
     <meta property="og:locale" content="{{meta.og_locale}}">
-    <meta property="og:title" content="{{meta.og_title}}">
-    <meta property="og:description" content="{{meta.og_description}}">
+    <meta property="og:title" content="{{meta.title}}">
+    <meta property="og:description" content="{{meta.description}}">
     <meta property="og:image" content="https://mandarinassistant.com/images/og-image.webp">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="4800">
@@ -38,10 +38,10 @@
     <meta property="og:image:alt" content="{{meta.og_image_alt}}">
     <!-- X -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{meta.twitter_title}}">
-    <meta name="twitter:description" content="{{meta.twitter_description}}">
+    <meta name="twitter:title" content="{{meta.title}}">
+    <meta name="twitter:description" content="{{meta.description}}">
     <meta name="twitter:image" content="https://mandarinassistant.com/images/og-image.webp">
-    <meta name="twitter:image:alt" content="{{meta.twitter_image_alt}}">
+    <meta name="twitter:image:alt" content="{{meta.og_image_alt}}">
     <!-- Start of headStart -->
     <!-- End of headStart -->
     <meta name="robots" content="max-image-preview:large">
@@ -481,7 +481,7 @@
                     </div>
                     <div lang="zh-Hans" class="vocab-card__hanzi"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(34.666667cqw) rotateX(26deg);"><span class="ma-swap">你好</span></span>
                     </div>
-                    <div class="vocab-card__definition"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(17.333333cqw) rotateX(12deg);"><span class="ma-swap">{{hello}}</span></span>
+                    <div class="vocab-card__definition"><span style="display: inline-block; transform-origin: 50% 50%; transform: perspective(17.333333cqw) rotateX(12deg);"><span class="ma-swap">{{ma_widgets.ni-hao}}</span></span>
                     </div>
                   </div>
                 </div>
@@ -916,7 +916,7 @@
                       <div class="revise__word-stack--family">
                         <div class="revise__word-hanzi revise__word-hanzi--family revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                         </div>
-                        <div class="revise__word-def revise__word-def--narrow revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
+                        <div class="revise__word-def revise__word-def--narrow revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.jia-ting}}</span></p>
                         </div>
                       </div>
                       <div class="revise__word-pinyin revise__word-pinyin--family revise__word-text" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">jiā tíng</span></p>
@@ -950,7 +950,7 @@
                       </div>
                       <div lang="zh-Hans" class="vocab-card__hanzi"><span class="ma-swap">洗剪吹</span>
                       </div>
-                      <div class="vocab-card__definition"><span class="ma-swap">{{shampoo_haircut_and_blowdry}}</span>
+                      <div class="vocab-card__definition"><span class="ma-swap">{{ma_widgets.xi-jian-chui}}</span>
                       </div>
                       <audio src="/audio/xi-jian-chui.webm" preload="auto">
                       </audio>
@@ -1947,7 +1947,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.jia-ting}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -1975,7 +1975,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.ni-hao}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2003,7 +2003,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.ni-hao}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2183,7 +2183,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">草莓</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{strawberry}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.cao-mei}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2235,7 +2235,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">关系</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{relationship}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.guan-xi}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2263,7 +2263,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi footer__word-hanzi--compact" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">你好</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{hello}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.ni-hao}}</span></p>
                       </div>
                     </div>
                   </div>
@@ -2331,7 +2331,7 @@
                     <div class="footer__word-main">
                       <div class="footer__word-hanzi" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">家庭</span></p>
                       </div>
-                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{family}}</span></p>
+                      <div class="revise__word-def revise__word-def--narrow" data-framer-component-type="RichTextContainer"><p class="framer-text"><span class="framer-text">{{ma_widgets.jia-ting}}</span></p>
                       </div>
                     </div>
                   </div>

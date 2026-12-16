@@ -11,22 +11,7 @@ meta:
   og_locale:
     en: en_US
     fr: fr_FR
-  og_title:
-    en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
-    fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et Cartes mémoires Anki
-  og_description:
-    en: "Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required."
-    fr: "Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l'app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte."
   og_image_alt:
-    en: "Mandarin Assistant HSK: Chinese dictionary, widget and Anki review"
-    fr: "Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki"
-  twitter_title:
-    en: Mandarin Assistant HSK — offline Chinese dictionary with OCR and Anki flashcards
-    fr: Mandarin Assistant HSK — dictionnaire chinois hors ligne, avec OCR et Cartes mémoires Anki
-  twitter_description:
-    en: "Chinese-English dictionary, HSK lists, OCR and Anki: Mandarin Assistant, the app for learning Mandarin. Free on Android, offline, no account required."
-    fr: "Dictionnaire chinois-français, listes HSK, OCR et Anki : Mandarin Assistant, l'app pour apprendre le mandarin. Gratuit sur Android, hors ligne, sans compte."
-  twitter_image_alt:
     en: "Mandarin Assistant HSK: Chinese dictionary, widget and Anki review"
     fr: "Mandarin Assistant HSK : dictionnaire chinois, widget et révision Anki"
 faq:
@@ -238,9 +223,6 @@ arialabelnext_word:
 arialabellisten_to_pronunciation:
   en: Listen to pronunciation
   fr: Écouter la prononciation
-hello:
-  en: Hello
-  fr: Bonjour
 all_in_one:
   en: ALL IN ONE
   fr: TOUT EN UN
@@ -313,12 +295,6 @@ altmandarin_assistant_widget_displaying_:
 2_to_train:
   en: 2. To train
   fr: 2. S’entrainer à
-family:
-  en: Family
-  fr: Famille
-shampoo_haircut_and_blowdry:
-  en: Shampoo, haircut and blow-dry
-  fr: Shampoing, coiffure, et sèche-cheveux
 hsk_lists_or_your_own:
   en: <span class="reveal-word">HSK</span> <span class="reveal-word">lists</span> <span class="reveal-word">or</span> <span class="reveal-word">your</span> <span class="reveal-word">own.</span>
   fr: <span class="reveal-word">Des</span> <span class="reveal-word">listes</span> <span class="reveal-word">HSK</span> <span class="reveal-word">ou</span> <span class="reveal-word">les</span> <span class="reveal-word">tiennes.</span>
@@ -451,12 +427,6 @@ privacy_policy:
 to_go:
   en: To go
   fr: Aller
-strawberry:
-  en: Strawberry
-  fr: Fraise
-relationship:
-  en: Relationship
-  fr: Relation
 to_build:
   en: To build
   fr: Construire
