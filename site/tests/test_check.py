@@ -47,22 +47,28 @@ class TestTagBalance:
         assert any("stray" in e for e in balance("</div>"))
 
 
+def site_locales():
+    """The content languages derived from paths.yaml routes."""
+    return generate.locales(generate.load_paths())
+
+
 class TestLeafCollection:
     def test_groups_are_flattened_to_dotted_leaves(self):
-        leaves = check.collect_leaves(generate.load_content())
+        leaves = check.collect_leaves(generate.load_content(), site_locales())
         assert "meta.title" in leaves
         assert "faq.q1" in leaves
         assert "nav.locale.en_href" in leaves
 
     def test_generator_keys_are_excluded(self):
-        leaves = check.collect_leaves(generate.load_content())
+        leaves = check.collect_leaves(generate.load_content(), site_locales())
         for key in check.GENERATOR_KEYS:
             assert not any(leaf.startswith(key) for leaf in leaves)
 
     def test_every_collected_leaf_resolves(self):
         data = generate.load_content()
-        for leaf in check.collect_leaves(data):
-            assert generate.is_leaf(check.resolve(data, leaf))
+        locs = site_locales()
+        for leaf in check.collect_leaves(data, locs):
+            assert generate.is_leaf(check.resolve(data, leaf), locs)
 
 
 class TestOrphans:
@@ -70,15 +76,53 @@ class TestOrphans:
         """{{ma_widgets.ni-hao}} and friends: tags that point directly into a
         generator group pass direction 1 by resolving, not by leaf membership."""
         data = generate.load_content()
-        tags = set(check.collect_leaves(data)) | {"ma_widgets.ni-hao"}
-        check.check_orphans(tags, data)
+        locs = site_locales()
+        tags = set(check.collect_leaves(data, locs)) | {"ma_widgets.ni-hao"}
+        check.check_orphans(tags, data, locs)
         assert check.PROBLEMS == []
 
     def test_tag_into_generator_group_must_resolve(self):
         data = generate.load_content()
-        check.check_orphans({"ma_widgets.no-such-word"}, data)
+        check.check_orphans({"ma_widgets.no-such-word"}, data, site_locales())
         assert any("orphan tag" in p and "ma_widgets.no-such-word" in p
                    for p in check.PROBLEMS)
+
+
+class TestMultiLocaleParity:
+    """Parity checks follow the route locales, not a hardcoded en/fr pair."""
+
+    LANGS = ["en", "fr", "de"]
+
+    def parity_data(self, langs):
+        leaf = {loc: f"{loc}-value" for loc in langs}
+        return {
+            "feature_list": [leaf],
+            "app_languages": {loc: [loc] for loc in langs},
+            "app_description": leaf,
+            "ma_widgets": {"ni-hao": leaf},
+        }
+
+    def test_three_locale_content_passes(self):
+        check.check_parity(self.parity_data(self.LANGS),
+                           set(generate.PATH_SLOTS), self.LANGS)
+        assert check.PROBLEMS == []
+
+    def test_missing_third_locale_is_reported(self):
+        data = self.parity_data(self.LANGS)
+        del data["app_languages"]["de"]
+        check.check_parity(data, set(generate.PATH_SLOTS), self.LANGS)
+        assert any("app_languages.de" in p for p in check.PROBLEMS)
+        assert not any("app_languages.en" in p or "app_languages.fr" in p
+                       for p in check.PROBLEMS)
+
+    def test_duplicate_route_locales_are_rejected(self, monkeypatch):
+        paths = generate.load_paths()
+        dup = {"domain": paths["domain"], "routes": paths["routes"] + [
+            dict(paths["routes"][0], path="/en/", out="en/index.html")]}
+        monkeypatch.setattr(generate, "load_paths", lambda: dup)
+        with pytest.raises(SystemExit):
+            check.main()
+        assert any("duplicate locales" in p for p in check.PROBLEMS)
 
 
 class TestCssTokens:

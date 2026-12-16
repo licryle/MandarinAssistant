@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the EN and FR pages from one template + one bilingual content file.
+"""Generate one page per route from one template + one multilingual file.
 
 Sources (full design in site/design.md):
   site/template.html        DOM with {{tag}} placeholders
-  site/content/i18n.yaml    every translatable leaf, with en:/fr: entries
+  site/content/i18n.yaml    every translatable leaf, keyed by the route locales
   site/paths.yaml           domain + routes (locales, output paths)
 
 Output: site/public/ (gitignored); check.py validates the output against the
@@ -44,6 +44,11 @@ def load_paths():
     return yaml.safe_load(PATHS_PATH.read_text(encoding="utf-8"))
 
 
+def locales(paths):
+    """Content languages: the route locales, in routes order."""
+    return [r["locale"] for r in paths["routes"]]
+
+
 def route_url(paths, route):
     """Absolute URL of a route: domain + its own path."""
     return paths["domain"] + route["path"]
@@ -58,7 +63,7 @@ def hreflang_links(paths):
 
 
 def sitemap_xml(paths):
-    """public/sitemap.xml: every route from paths.yaml, including /fr/."""
+    """public/sitemap.xml: one <url> per route from paths.yaml."""
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for r in paths["routes"]:
@@ -82,9 +87,10 @@ def resolve(data, key):
     return node
 
 
-def is_leaf(node):
-    """True for {en, fr} string leaves — the only taggable YAML shape."""
-    return isinstance(node, dict) and set(node) == {"en", "fr"} \
+def is_leaf(node, locales):
+    """True for a {<locale>: str} leaf — keyed by exactly the route locales,
+    the only taggable YAML shape."""
+    return isinstance(node, dict) and set(node) == set(locales) \
         and all(isinstance(v, str) for v in node.values())
 
 
@@ -95,10 +101,9 @@ def build_ma_widgets(data, locale):
     return json.dumps({"words": words}, indent=2, ensure_ascii=False)
 
 
-def contact_languages(locale):
+def contact_languages(locale, langs):
     """ContactPoint.availableLanguage: the page's own language first."""
     primary = locale.split("-")[0]
-    langs = ["en", "fr"]
     return [primary] + [l for l in langs if l != primary]
 
 
@@ -112,7 +117,7 @@ def json_array(indent, items):
     return "[\n" + body + "\n" + " " * (indent - 2) + "]"
 
 
-def jsonld_values(locale, data):
+def jsonld_values(locale, data, langs):
     """Per-locale values for the JSON-LD array slots in template.html.
     featureList / inLanguage keys sit at column 6 (indent 8); availableLanguage
     sits at column 8 (indent 10). The FAQ answer slots use distinct names from
@@ -120,7 +125,7 @@ def jsonld_values(locale, data):
     context-free: JSON-LD needs collapse_ws() while the HTML keeps line breaks.
     """
     return {
-        "available_languages": json_array(10, contact_languages(locale)),
+        "available_languages": json_array(10, contact_languages(locale, langs)),
         "feature_list": json_array(8, [f[locale] for f in data["feature_list"]]),
         "app_languages": json_array(8, data["app_languages"][locale]),
         **{f"faq_a{i}": collapse_ws(data["faq"][f"a{i}"][locale])
@@ -143,12 +148,13 @@ GENERATOR_SLOTS = PATH_SLOTS | {"ma_widgets"} | JSONLD_SLOTS
 
 def render(locale, data, template, paths, route):
     """Single substitution pass over {{tag}} placeholders."""
+    langs = locales(paths)
     path_values = {
         "canonical": route_url(paths, route),
         "og_url": route_url(paths, route),
         "hreflang_links": hreflang_links(paths),
     }
-    jsonld_values_ = jsonld_values(locale, data)
+    jsonld_values_ = jsonld_values(locale, data, langs)
 
     def repl(m):
         name = m.group(1)
@@ -159,7 +165,7 @@ def render(locale, data, template, paths, route):
         if name in jsonld_values_:
             return jsonld_values_[name]
         node = resolve(data, name)
-        if not is_leaf(node):
+        if not is_leaf(node, langs):
             raise ValueError(f"tag {{{{{name}}}}}: not a content leaf: {node!r}")
         return node[locale]
 

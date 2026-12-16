@@ -66,19 +66,22 @@ routes:
 ```
 
 Everything route-related is derived from this file: output paths, per-route
-`canonical`/`og:url`, `hreflang` alternates, and `sitemap.xml`. Adding a locale
-= adding a route here + adding its content keys.
+`canonical`/`og:url`, `hreflang` alternates, `sitemap.xml`, and the content
+language set itself (`generate.locales(paths)` — the pipeline has no built-in
+language list). Adding a locale = adding a route here + adding its content
+keys.
 
 ## content/i18n.yaml — one file, per-key language map
 
-Each tag carries its own `en:` / `fr:` values, so parity is a property of
-the file itself: a key missing a language is a malformed key, caught by
-`check.py` without comparing two files. Trade-off accepted: the file is ~2×
-larger and concurrent edits to different keys can conflict (fine for a solo
-maintainer).
+Each tag carries one value per route locale (`en:` / `fr:` on this site), so
+parity is a property of the file itself: a key missing a language is a
+malformed key, caught by `check.py` without comparing two files. Trade-off
+accepted: the file is ~2× larger and concurrent edits to different keys can
+conflict (fine for a solo maintainer).
 
-Every translatable leaf is exactly an `en:`/`fr:` pair of strings — one shape
-everywhere, no attribute maps, no shape heuristics. Attribute names live in
+Every translatable leaf is keyed by exactly the route locales of `paths.yaml`
+(here an `en:`/`fr:` pair of strings) — one shape everywhere, no attribute
+maps, no shape heuristics. Attribute names live in
 the template (`alt="{{tag}}"`, `href="{{tag}}"`), values may contain inline
 HTML, and word-span headings keep their `<span>` structure (animator.js
 animates every `.framer-text` span, so the spans must survive translation).
