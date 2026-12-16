@@ -1,9 +1,14 @@
-"""Unit tests for the checker: tag balance, leaf collection, CSS tokens,
-and an end-to-end run of every blocking check in memory."""
+"""Unit tests for the checker: tag balance, leaf collection, CSS tokens, the
+config-driven orphan-CSS report, and an end-to-end run of every blocking
+check in memory. No test reads site/template.html — the real pipeline is
+covered end-to-end by check.main() in TestEndToEnd."""
 import pytest
 
 import check
 import generate
+
+CSS_PATH = generate.ASSETS_DIR / "css" / "site.css"
+JS_PATH = generate.ASSETS_DIR / "js" / "animator.js"
 
 
 @pytest.fixture(autouse=True)
@@ -153,28 +158,79 @@ class TestMultiLocaleParity:
 
 class TestCssTokens:
     def test_url_noise_is_not_a_class(self):
-        tokens = check.css_class_tokens()
+        tokens = check.css_class_tokens(CSS_PATH)
         assert "org" not in tokens
         assert "w3" not in tokens
         assert "woff2" not in tokens
         assert "hero__sticker--1" in tokens  # a real class is picked up
 
     def test_js_tokens_include_runtime_classes(self):
-        tokens = check.js_class_tokens()
+        tokens = check.js_class_tokens(JS_PATH)
         assert {"is-open", "is-closed", "framer-text",
                 "clone-item", "preparer__phone-frame-1"} <= tokens
 
-    def test_orphan_css_is_clean_with_ignores(self):
-        """Regression: current CSS/markup/JS pair must produce no warnings;
-        a new orphan should fail this test and force an ignore-list decision."""
-        data = generate.load_content()
-        paths = generate.load_paths()
-        template = generate.TEMPLATE_PATH.read_text(encoding="utf-8")
-        outputs = {r["locale"]: generate.render(r["locale"], data,
-                                                template, paths, r)
-                   for r in paths["routes"]}
-        check.check_orphan_css(outputs)
+
+class TestOrphanCssReport:
+    """The report is driven entirely by its config (the css_report section
+    of site/check.yaml): source paths + ignore lists. check.py holds no
+    site-specific constants; an absent config skips the report."""
+
+    def write_sources(self, tmp_path, monkeypatch, dead_css=False):
+        """Synthetic CSS/JS pair in a temp dir; SITE is repointed there so
+        config paths stay relative to site/, as in the real layout.
+        `dead_css` adds a CSS class that nothing uses (an orphan)."""
+        monkeypatch.setattr(generate, "SITE", tmp_path)
+        css = (".used { color: red }\n"
+               ".js-used { color: red }\n"
+               ".runtime-state { color: blue }\n"
+               ".framer-runtime { color: blue }\n")
+        if dead_css:
+            css += ".dead-css { color: green }\n"
+        (tmp_path / "site.css").write_text(css)
+        (tmp_path / "app.js").write_text(
+            "document.querySelectorAll('.js-used');\n")
+        return {
+            "css": "site.css",
+            "js": "app.js",
+            "css_runtime_ignore": ["runtime-state"],
+            "css_runtime_ignore_prefixes": ["framer-"],
+            "html_unstyled_ignore": ["unstyled-hook"],
+        }
+
+    def test_orphans_reported_and_ignores_applied(self, tmp_path, monkeypatch):
+        # js-used counts as used via app.js; runtime-state/framer-runtime
+        # are CSS-only runtime classes covered by the ignore lists.
+        config = self.write_sources(tmp_path, monkeypatch, dead_css=True)
+        outputs = {"en": '<div class="used unstyled-hook dead-html"></div>'}
+        check.check_orphan_css(outputs, config)
+        reported = {w.split("'")[1] for w in check.WARNINGS}
+        assert reported == {"dead-css", "dead-html"}
+
+    def test_clean_pair_produces_no_warnings(self, tmp_path, monkeypatch):
+        config = self.write_sources(tmp_path, monkeypatch)
+        outputs = {"en": '<div class="used unstyled-hook"></div>'}
+        check.check_orphan_css(outputs, config)
         assert check.WARNINGS == []
+
+
+class TestCheckConfig:
+    def test_absent_config_skips_the_report(self, tmp_path, monkeypatch,
+                                            capsys):
+        monkeypatch.setattr(check, "CHECK_CONFIG_PATH",
+                            tmp_path / "absent.yaml")
+        assert check.load_css_report_config() is None
+        try:
+            check.main()
+        except SystemExit as e:  # main() exits 1 only when problems exist
+            pytest.fail(f"check.main() failed (exit {e.code}): "
+                        f"{check.PROBLEMS}")
+        assert "orphan-CSS report skipped" in capsys.readouterr().out
+
+    def test_real_config_defines_existing_sources(self):
+        config = check.load_css_report_config()
+        assert config is not None, "site/check.yaml should define css_report"
+        assert (generate.SITE / config["css"]).exists()
+        assert (generate.SITE / config["js"]).exists()
 
 
 class TestEndToEnd:

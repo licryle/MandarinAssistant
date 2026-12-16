@@ -34,6 +34,10 @@ generated — never edit it.
 - **Widget pinyin ids are contract:** `animator.js` reads the
   `ma_widgets.<pinyin-id>` keys; never rename or remove an id.
 - **HTML tag balance** is validated by `check.py` — keep the DOM well-formed.
+- **Orphan-CSS report** (non-blocking, driven by `site/check.yaml`): a CSS
+  class nothing uses, or a markup/JS class with no rule, warns. Runtime-class
+  and unstyled-hook ignore lists live in `check.yaml` — add entries there,
+  never constants in `check.py`.
 - Every new content `{{tag}}` must exist as an `en:`/`fr:` leaf in
   `i18n.yaml` (the orphan check fails otherwise).
 

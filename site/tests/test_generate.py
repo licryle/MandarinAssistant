@@ -8,13 +8,62 @@ import check
 import generate
 
 
+def pipeline_template(data, paths):
+    """Synthetic template covering the same tag surface as template.html,
+    with arrays unrolled from the real content's shapes. Tests never read
+    site/template.html; the real pipeline is validated end-to-end by
+    check.main() (test_check.py)."""
+    def tag(path, *filters):
+        """One {{path|filter}} placeholder, exactly as a template carries it."""
+        inner = path + "".join("|" + f for f in filters)
+        return "{{" + inner + "}}"
+
+    n = len(paths["routes"])
+    alternates = "\n".join(
+        '<link rel="alternate" hreflang="' + tag(f"routes.{i}.hreflang")
+        + '" href="' + tag("paths.domain") + tag(f"routes.{i}.path")
+        + '">' for i in range(n))
+    features = ", ".join(tag(f"feature_list.{i}", "json")
+                         for i in range(len(data["feature_list"])))
+    languages = ", ".join(tag(f"app_languages.{i}", "json")
+                          for i in range(len(data["app_languages"])))
+    locales = ", ".join(tag(f"locales.{i}", "json") for i in range(n))
+    widgets = ", ".join('"' + key + '": ' + tag(f"ma_widgets.{key}", "json")
+                        for key in data["ma_widgets"])
+    # FAQ convention: q1..q7 / a1..a7 (design.md).
+    entities = ",\n      ".join(
+        '{"@type": "Question", "name": ' + tag(f"faq.q{i}", "json")
+        + ', "acceptedAnswer": {"@type": "Answer", "text": '
+        + tag(f"faq.a{i}", "collapse_ws", "json") + '}}'
+        for i in range(1, 8))
+    jsonld = (
+        '<script type="application/ld+json" id="seo-jsonld">\n'
+        '{"@context": "https://schema.org", "@graph": [\n'
+        '{"@type": "SoftwareApplication", "description": '
+        + tag("app_description", "json")
+        + ', "featureList": [' + features + '], '
+        + '"inLanguage": [' + languages + ']},\n'
+        '{"@type": "FAQPage", "mainEntity": [\n      ' + entities + '\n'
+        + ']}]}</script>')
+    return (
+        '<link rel="canonical" href="' + tag("paths.domain")
+        + tag("route.path") + '">'
+        '<meta property="og:url" content="' + tag("paths.domain")
+        + tag("route.path") + '">'
+        + alternates
+        + '<h1>' + tag("meta.title") + '</h1>'
+        + '<p>locales: [' + locales + ']</p>'
+        + jsonld
+        + '<script type="application/json" id="ma-widgets">'
+        + '{"words": {' + widgets + '}}</script>')
+
+
 @pytest.fixture(scope="module")
 def site():
-    """The real sources, loaded once for the whole module."""
+    """Real content + paths, rendered through a synthetic template."""
     data = generate.load_content()
     paths = generate.load_paths()
-    template = generate.TEMPLATE_PATH.read_text(encoding="utf-8")
-    return data, paths, template
+    return data, paths, pipeline_template(data, paths)
 
 
 def render_all(site):

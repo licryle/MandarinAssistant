@@ -1,0 +1,34 @@
+# Checker configuration (site/design.md, "check.py").
+#
+# The orphan-CSS report is driven entirely by the css_report section below;
+# check.py contains no site-specific constants, and the report is skipped
+# when this file is absent. Paths are relative to site/.
+css_report:
+  # Sources scanned for class tokens.
+  css: assets/css/site.css
+  js: assets/js/animator.js
+
+  # CSS classes applied at runtime (Framer runtime state classes) that never
+  # appear in static markup.
+  css_runtime_ignore:
+    - direction-both
+    - direction-horizontal
+    - direction-vertical
+    - isCurrent
+    - no-device
+    - rich-text-wrapper
+    - scrollbar-hidden
+    - text-styles-preset-reset
+
+  # Class-name prefixes applied at runtime (Framer utilities).
+  css_runtime_ignore_prefixes:
+    - framer-
+
+  # Classes in markup with no CSS rule of their own: state markers styled via
+  # sibling selectors, and semantic/BEM hooks that carry no styling.
+  html_unstyled_ignore:
+    - analyse__phone-frame--highlight
+    - analyse__widget
+    - is-closed
+    - preparer__image
+    - showcase__widget

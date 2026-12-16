@@ -35,6 +35,7 @@ Manual duplication has already produced real drift bugs:
 site/
   template.html          shared DOM with {{tag}} placeholders
   paths.yaml             route ↔ locale mapping + domain
+  check.yaml             optional checker config (CSS-report paths + ignores)
   content/
     i18n.yaml            ALL localized content, keyed by tag
   scripts/
@@ -210,9 +211,12 @@ Blocking checks — fails fast with actionable messages (key name, route, file):
 7. **HTML tag balance:** stdlib `HTMLParser` walk; void elements and
    self-closed SVG shapes handled.
 
-Non-blocking: an orphan-CSS report both directions (CSS ↔ markup/JS), with
-ignore lists for Framer runtime classes (`framer-*`, `direction-*`, …) and
-unstyled state markers / semantic hooks (`is-closed`, `analyse__widget`, …).
+Non-blocking: an orphan-CSS report both directions (CSS ↔ markup/JS). The
+report is driven entirely by `site/check.yaml` (CSS/JS source paths, plus
+ignore lists for Framer runtime classes — `framer-*`, `direction-*`, … — and
+unstyled state markers / semantic hooks — `is-closed`, `analyse__widget`, …);
+`check.py` itself contains no site-specific constants, and the report is
+skipped when `check.yaml` is absent.
 
 ## CI (`.github/workflows/static.yml`)
 
@@ -228,13 +232,17 @@ since hooks are not cloned) installs `.git/hooks/pre-commit`, which runs
 staged. Python + pytest live in the **root** devShell (not a nested site
 flake) so the hook works from any commit location.
 
-The suite covers the substitution engine (tag/filter parsing, list-index and
-path-context resolution, unknown tag/filter and non-leaf errors, idempotency),
-rendered JSON-LD/JSON values (single-source vs YAML, widget order, FAQ
-single-line), a synthetic 3-locale fixture, checker internals
-(`TagBalanceParser`, leaf collection incl. lists, parity/orphan validation,
-CSS/JS token extraction, orphan-CSS regression) and an end-to-end `check.main()`
-run.
+No test reads `template.html`: engine tests render a synthetic fixture
+template with the same tag surface (arrays unrolled from the content shapes),
+and the orphan-CSS report is tested against `check.yaml`-style configs in a
+temp dir (source paths, ignore lists, skip when absent). The suite covers the
+substitution engine (tag/filter parsing, list-index and path-context
+resolution, unknown tag/filter and non-leaf errors, idempotency), rendered
+JSON-LD/JSON values (single-source vs YAML, widget order, FAQ single-line), a
+synthetic 3-locale fixture, checker internals (`TagBalanceParser`, leaf
+collection incl. lists, parity/orphan validation, CSS/JS token extraction,
+config-driven orphan-CSS report) and an end-to-end `check.main()` run against
+the real sources.
 
 ## Migration acceptance criteria
 

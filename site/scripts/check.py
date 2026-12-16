@@ -4,7 +4,8 @@
 Blocking checks: orphans both directions ({{tag}} <-> i18n.yaml leaves),
 parity, dry-run/idempotency/staleness, presence, asset resolution,
 SEO (canonical/og:url/hreflang/sitemap/JSON-LD), HTML tag balance.
-Non-blocking: orphan-CSS report (warn only, with ignore lists).
+Non-blocking: orphan-CSS report (warn only), driven entirely by the
+css_report section of site/check.yaml — skipped when that file is absent.
 
 Usage: python3 site/scripts/check.py
 """
@@ -14,11 +15,27 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate  # noqa: E402
 
 PROBLEMS = []
 WARNINGS = []
+
+# Optional site-specific checker config (design.md "check.py").
+CHECK_CONFIG_PATH = generate.SITE / "check.yaml"
+
+
+def load_css_report_config():
+    """The css_report section of site/check.yaml, or None when absent (the
+    orphan-CSS report is then skipped). Returns None also when the file
+    exists but defines no css_report section."""
+    if not CHECK_CONFIG_PATH.exists():
+        return None
+    config = yaml.safe_load(CHECK_CONFIG_PATH.read_text(encoding="utf-8"))
+    return config.get("css_report") if config else None
+
 
 # JSON script blocks (application/json, application/ld+json) are parsed for
 # validity; content leaves are checked for presence in the HTML output.
@@ -28,22 +45,6 @@ VOID_ELEMENTS = frozenset([
     "area", "base", "br", "col", "embed", "hr", "img", "input",
     "link", "meta", "param", "source", "track", "wbr",
 ])
-
-# CSS classes applied at runtime (Framer runtime state classes and
-# framer-* utilities) that never appear in static markup.
-CSS_RUNTIME_IGNORE = {
-    "direction-both", "direction-horizontal", "direction-vertical",
-    "isCurrent", "no-device", "rich-text-wrapper", "scrollbar-hidden",
-    "text-styles-preset-reset",
-}
-CSS_RUNTIME_IGNORE_PREFIXES = ("framer-",)
-
-# Classes in markup with no CSS rule of their own: state markers styled via
-# sibling selectors, and semantic/BEM hooks that carry no styling.
-HTML_UNSTYLED_IGNORE = {
-    "analyse__phone-frame--highlight", "analyse__widget", "is-closed",
-    "preparer__image", "showcase__widget",
-}
 
 
 def fail(msg):
@@ -273,21 +274,19 @@ def check_valid_html(outputs):
             fail(f"html: {locale} output has unbalanced tags: {err}")
 
 
-def css_class_tokens():
-    """Class selectors defined in site.css (comments and url() contents
+def css_class_tokens(css_path):
+    """Class selectors defined in a CSS file (comments and url() contents
     stripped so data-URI noise like www.w3.org / .woff2 is not matched)."""
-    css = generate.ASSETS_DIR.joinpath("css", "site.css").read_text(
-        encoding="utf-8")
+    css = css_path.read_text(encoding="utf-8")
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"url\([^)]*\)", "url()", css)
     return set(re.findall(r"\.(-?[_a-zA-Z][\w-]*)", css))
 
 
-def js_class_tokens():
-    """Class names animator.js touches: selector strings, classList calls,
+def js_class_tokens(js_path):
+    """Class names a JS file touches: selector strings, classList calls,
     the states/cls arrays, and classes styled by its injected <style> blocks."""
-    js = generate.ASSETS_DIR.joinpath("js", "animator.js").read_text(
-        encoding="utf-8")
+    js = js_path.read_text(encoding="utf-8")
     classes = set()
     for sel in re.findall(r"querySelector(?:All)?\(\s*'([^']*)'", js, re.S):
         classes.update(re.findall(r"\.([-\w]+)", sel))
@@ -302,28 +301,33 @@ def js_class_tokens():
     return classes
 
 
-def check_orphan_css(outputs):
-    """Non-blocking orphan-CSS report, both directions.
+def check_orphan_css(outputs, config):
+    """Non-blocking orphan-CSS report, both directions, driven entirely by
+    the css_report section of site/check.yaml (paths relative to site/).
 
     CSS -> markup: every CSS class should appear in generated HTML or be
-    touched by animator.js (ignore list: Framer runtime classes).
-    Markup -> CSS: every class in markup should have a rule or be on the
-    ignore list (state markers, semantic hooks).
+    touched by the JS file (css_runtime_ignore / _prefixes: runtime classes).
+    Markup -> CSS: every class in markup should have a rule or be on
+    html_unstyled_ignore (state markers, semantic hooks).
     """
-    css_classes = css_class_tokens()
+    css_classes = css_class_tokens(generate.SITE / config["css"])
     html_classes = set()
     for html in outputs.values():
         for attr in re.findall(r'class="([^"]*)"', html):
             html_classes.update(attr.split())
-    used = html_classes | js_class_tokens()
+    used = html_classes | js_class_tokens(generate.SITE / config["js"])
+
+    runtime_ignore = set(config.get("css_runtime_ignore") or ())
+    runtime_prefixes = tuple(config.get("css_runtime_ignore_prefixes") or ())
+    unstyled_ignore = set(config.get("html_unstyled_ignore") or ())
 
     for cls in sorted(css_classes - used):
-        if cls in CSS_RUNTIME_IGNORE or cls.startswith(CSS_RUNTIME_IGNORE_PREFIXES):
+        if cls in runtime_ignore or cls.startswith(runtime_prefixes):
             continue
-        warn(f"orphan-css: {cls!r} is defined in site.css but never used "
-             f"in markup or JS")
+        warn(f"orphan-css: {cls!r} is defined in {config['css']} but never "
+             f"used in markup or JS")
     for cls in sorted(used - css_classes):
-        if cls in HTML_UNSTYLED_IGNORE:
+        if cls in unstyled_ignore:
             continue
         warn(f"orphan-css: {cls!r} is used in markup/JS but has no CSS rule")
 
@@ -366,7 +370,13 @@ def main():
     check_seo(outputs, paths, sitemap)
     check_assets(outputs)
     check_valid_html(outputs)
-    check_orphan_css(outputs)
+
+    css_config = load_css_report_config()
+    if css_config is None:
+        print("check.py: no css_report config "
+              f"({CHECK_CONFIG_PATH.name}) — orphan-CSS report skipped")
+    else:
+        check_orphan_css(outputs, css_config)
 
     if PROBLEMS:
         print(f"check.py: {len(PROBLEMS)} problem(s):", file=sys.stderr)
