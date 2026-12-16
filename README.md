@@ -49,8 +49,9 @@ Never edit `site/public/` — it is a generated build artifact (gitignored). See
 
 ### Skills
 
-Four OpenCode skills live in `.opencode/skills/` and guide the agent through
-the common workflows — just ask in plain language:
+Four OpenCode skills live in `site/.opencode/skills/` (registered via
+`opencode.json` so they are discovered from the repo root) and guide the agent
+through the common workflows — just ask in plain language:
 
 | Skill | Ask like… | What it does |
 | --- | --- | --- |
