@@ -40,3 +40,37 @@ This project uses the awesome projects of:
 
 **Currently supports Simplified Chinese and English only.**
 
+## Editing the website
+
+The marketing site (mandarinassistant.com) is generated from a single bilingual
+source: `site/template.html` + `site/content/i18n.yaml` (English and French).
+Never edit `site/public/` — it is a generated build artifact (gitignored). See
+`site/design.md` for the pipeline design.
+
+### Skills
+
+Four OpenCode skills live in `.opencode/skills/` and guide the agent through
+the common workflows — just ask in plain language:
+
+| Skill | Ask like… | What it does |
+| --- | --- | --- |
+| `site-content-edit` | "Change the FAQ answer about pricing…" | Text-only edits in `site/content/i18n.yaml` (both EN and FR), then regenerate and verify |
+| `site-design-edit` | "Make the download buttons bigger…" | Layout/CSS changes in `site/template.html` and `site/assets/`, iterated with previews |
+| `site-preview` | "Preview the site" | Regenerates `site/public/` and serves it at `http://localhost:8000` (EN at `/`, FR at `/fr/`) |
+| `site-publish` | "Publish the site" | Commits with all checks green, then pushes to `v5-multi-lingual`, which triggers the GitHub Pages deploy |
+
+### Manual pipeline
+
+If you prefer running the commands yourself (inside `nix develop`, or with
+direnv active):
+
+```sh
+python3 site/scripts/generate.py   # regenerate site/public/
+python3 site/scripts/check.py      # validate content parity, SEO tags, HTML balance
+python3 -m pytest site/tests -q    # site pipeline test suite
+```
+
+A pre-commit hook runs `check.py` + pytest automatically whenever `site/` files
+are staged. Pushing to `v5-multi-lingual` deploys to production — never push
+work in progress to that branch.
+
