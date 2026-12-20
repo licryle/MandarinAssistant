@@ -92,28 +92,28 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		1C3B979D2F88E8050004B387 /* Exceptions for "HskShareExtension" folder in "HskShareExtension" target */ = {
+		1C3B979D2F88E8050004B387 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
 			target = 1C3B978E2F88E8050004B387 /* HskShareExtension */;
 		};
-		1C6988E32F7F00DB003B5F83 /* Exceptions for "HskFlashcardsWidget" folder in "hskwidget" target */ = {
+		1C6988E32F7F00DB003B5F83 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				HskFlashcardsAppIntents.swift,
 			);
 			target = 1C7166D42E71E186000B4154 /* hskwidget */;
 		};
-		1C6C7A972F7584EE00CAEF01 /* Exceptions for "HskFlashcardsWidget" folder in "HskFlashcardsWidgetExtension" target */ = {
+		1C6C7A972F7584EE00CAEF01 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
 			target = 1C6C7A7C2F7584EA00CAEF01 /* HskFlashcardsWidgetExtension */;
 		};
-		1CD8DF4E2EDDF04B00AB930B /* Exceptions for "hskwidget" folder in "hskwidget" target */ = {
+		1CD8DF4E2EDDF04B00AB930B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -126,7 +126,11 @@
 		1C3B97902F88E8050004B387 /* HskShareExtension */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				1C3B979D2F88E8050004B387 /* Exceptions for "HskShareExtension" folder in "HskShareExtension" target */,
+				1C3B979D2F88E8050004B387 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = HskShareExtension;
 			sourceTree = "<group>";
@@ -134,8 +138,12 @@
 		1C6C7A822F7584EA00CAEF01 /* HskFlashcardsWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				1C6988E32F7F00DB003B5F83 /* Exceptions for "HskFlashcardsWidget" folder in "hskwidget" target */,
-				1C6C7A972F7584EE00CAEF01 /* Exceptions for "HskFlashcardsWidget" folder in "HskFlashcardsWidgetExtension" target */,
+				1C6988E32F7F00DB003B5F83 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				1C6C7A972F7584EE00CAEF01 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = HskFlashcardsWidget;
 			sourceTree = "<group>";
@@ -143,28 +151,48 @@
 		1C7166D72E71E186000B4154 /* hskwidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				1CD8DF4E2EDDF04B00AB930B /* Exceptions for "hskwidget" folder in "hskwidget" target */,
+				1CD8DF4E2EDDF04B00AB930B /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = hskwidget;
 			sourceTree = "<group>";
 		};
 		1C7166E62E71E189000B4154 /* hskwidgetTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = hskwidgetTests;
 			sourceTree = "<group>";
 		};
 		1C7166F02E71E189000B4154 /* hskwidgetUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = hskwidgetUITests;
 			sourceTree = "<group>";
 		};
 		1CE7E5D52E96CCED00627840 /* ../crossPlatform/src/commonMain */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = ../crossPlatform/src/commonMain;
 			sourceTree = SOURCE_ROOT;
 		};
 		1CE7E5F92E96CCED00627840 /* ../crossPlatform/src/iosMain */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = ../crossPlatform/src/iosMain;
 			sourceTree = SOURCE_ROOT;
 		};
@@ -538,6 +566,7 @@
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
 				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(SRCROOT)/hskwidget/GoogleService-Info.plist",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
 				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
 			);
@@ -548,7 +577,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+			shellScript = "\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/hskwidget/GoogleService-Info.plist\"\n";
 		};
 		1CEC16DC303B219D00701AE3 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
