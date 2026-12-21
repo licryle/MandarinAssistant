@@ -18,7 +18,29 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "xcross": "xcross"
+      }
+    },
+    "xcross": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797611127,
+        "narHash": "sha256-YfYFNVAA3f354uDbw+5/EFF6sXQIbNvYq6/fwivAakE=",
+        "owner": "arxdeus",
+        "repo": "xcross",
+        "rev": "9662fcbf9f64ad933c490c356097e89470d2d812",
+        "type": "github"
+      },
+      "original": {
+        "owner": "arxdeus",
+        "ref": "v2.3.2",
+        "repo": "xcross",
+        "type": "github"
       }
     }
   },
