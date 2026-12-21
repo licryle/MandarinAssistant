@@ -49,3 +49,5 @@ __pycache__/
 
 implementation_plan.artifact.md
 /.artifacts/
+
+.config
