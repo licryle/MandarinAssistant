@@ -392,7 +392,41 @@ Resolved during implementation — every item below was verified, not assumed:
   testing of CI debug builds (xcross Apple-ID dev signing still works — it
   signs a CI-built `.app`, no local linking involved).
 
-Remaining manual step: an app record for `net.vertex8.hskwidgetassist` must
-exist in App Store Connect before the first `altool` upload (create it once
-in the ASC web UI; altool cannot create records). First run:
-`gh workflow run ios-kmp.yml` and watch both jobs.
+The app record for `net.vertex8.hskwidgetassist` **exists** in App Store
+Connect ("Mandarin Assistant HSK Widget", verified via the ASC `/apps` API
+on 2026-12-23), so no manual web-UI step is needed before the first upload.
+Trigger with `gh workflow run ios-kmp.yml` and watch both jobs.
+
+## First end-to-end run: status (2026-12-23)
+
+Run 51112303934 (`bdacdf48`): the release job passed every build step —
+real-plist install, KMP release framework build, framework verify,
+staging, unsigned Release `xcodebuild`, ditto packaging, unsigned artifact
+upload — then failed at "Import Apple Distribution identity into temporary
+keychain" with `SecKeychainItemImport: MAC verification failed during
+PKCS12 import (wrong password?)`. Sign/IPA/upload steps never ran. The
+debug job was cancelled by GitHub ("not acquired by Runner" — macOS arm64
+hosted-runner capacity, not a workflow defect); the same capacity flakiness
+has since cancelled two smoke-test runs, so macOS jobs are retried rather
+than treated as broken.
+
+Diagnosis state:
+
+- The local provisioning artifacts (`/tmp/opencode/apple-distribution/`:
+  `distribution.p12`, `distribution-key.pem`, `p12-password.txt`) were
+  wiped and have no copies on this host. The certificate itself still
+  exists on the team (serial `730216D5334A22815BCC7684B24D3D17`, the only
+  distribution cert → quota headroom for re-provisioning).
+- GitHub secrets are write-only: the stored p12/password bytes cannot be
+  read back for comparison. `signing-smoke.yml` is the remote validator:
+  its `ubuntu-latest` job decodes the secrets, parses the PKCS12 container
+  (separates base64 corruption from wrong password via `openssl asn1parse`),
+  and runs `openssl pkcs12 -noout -passin`, whose MAC check is the same one
+  `security import` failed. The `macos-latest` job (gated on the first) then
+  performs the exact keychain import from the release job.
+- If the pair fails validation, the fix is re-provisioning:
+  `scripts/provision-apple-distribution.sh` (idempotent; with the output dir
+  gone it mints a fresh keypair + CSR, requests a new Apple Distribution
+  certificate, fetches the WWDR intermediate via AIA, creates fresh App
+  Store profiles bound to the new cert, rebuilds `distribution.p12`, and
+  emits `gh-secrets.sh` resetting all signing secrets newline-free).

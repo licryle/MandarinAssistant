@@ -1,9 +1,14 @@
 name: Signing material smoke test
 
 # Fast validation of the App Store signing secrets without running the full
-# release build: decodes each secret, checks structure, and performs the exact
-# keychain import + codesign identity lookup the release job uses. Only sizes
-# and lengths are printed — never secret values.
+# release build. The linux job is the decisive one: it decodes each secret,
+# checks the PKCS12 container structure, and runs the same MAC verification
+# `security import` performs on macOS (openssl pkcs12 fails with a MAC error
+# on exactly the wrong-password/corrupt-payload cases). Only sizes and
+# lengths are printed — never secret values. The macos job then performs the
+# exact keychain import + codesign identity lookup the release job uses, and
+# only runs once the material is proven good (macOS arm64 runner capacity is
+# flaky; no point queueing it for doomed material).
 
 on:
   workflow_dispatch:
@@ -12,11 +17,11 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
-    runs-on: macos-latest
+  verify-secrets:
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check signing material structure
+      - name: Verify signing secret material
         env:
           APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
           APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
@@ -26,21 +31,44 @@ jobs:
           FIREBASE_GOOGLE_SERVICE_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_PLIST }}
         run: |
           set -euo pipefail
-          printf '%s' "$APPLE_DISTRIBUTION_P12" | base64 -D > "$RUNNER_TEMP/dist-cert.p12"
-          printf '%s' "$APPLE_CERT_INTERMEDIATE" | base64 -D > "$RUNNER_TEMP/apple-intermediate.cer"
-          printf '%s' "$APPLE_PROFILES_TAR_GZ" | base64 -D > "$RUNNER_TEMP/profiles.tar.gz"
-          printf '%s' "$ASC_API_KEY_P8" | base64 -D > "$RUNNER_TEMP/AuthKey.p8"
-          printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -D > "$RUNNER_TEMP/GoogleService-Info.plist"
-          echo "p12 decoded bytes:        $(wc -c < "$RUNNER_TEMP/dist-cert.p12")"
-          echo "p12 sha256:               $(shasum -a 256 "$RUNNER_TEMP/dist-cert.p12" | cut -d' ' -f1)"
-          echo "p12 password length:      ${#APPLE_DISTRIBUTION_P12_PASSWORD}"
-          echo "intermediate decoded bytes: $(wc -c < "$RUNNER_TEMP/apple-intermediate.cer")"
+          printf '%s' "$APPLE_DISTRIBUTION_P12" | base64 -d > dist-cert.p12
+          printf '%s' "$APPLE_CERT_INTERMEDIATE" | base64 -d > apple-intermediate.cer
+          printf '%s' "$APPLE_PROFILES_TAR_GZ" | base64 -d > profiles.tar.gz
+          printf '%s' "$ASC_API_KEY_P8" | base64 -d > AuthKey.p8
+          printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -d > GoogleService-Info.plist
+          echo "p12 decoded bytes:          $(wc -c < dist-cert.p12)"
+          echo "p12 sha256:                 $(sha256sum dist-cert.p12 | cut -d' ' -f1)"
+          echo "p12 password length:        ${#APPLE_DISTRIBUTION_P12_PASSWORD}"
+          echo "intermediate decoded bytes: $(wc -c < apple-intermediate.cer)"
           echo "profiles tar contents:"
-          tar -tzf "$RUNNER_TEMP/profiles.tar.gz" | sed 's/^/  /'
-          echo "plist lint:"
-          plutil -lint "$RUNNER_TEMP/GoogleService-Info.plist" | sed 's/^/  /'
-          echo "p8 first line:            $(head -n1 "$RUNNER_TEMP/AuthKey.p8")"
+          tar -tzf profiles.tar.gz | sed 's/^/  /'
+          echo "p8 first line:              $(head -n1 AuthKey.p8)"
+          # Intermediate must parse as a certificate.
+          openssl x509 -in apple-intermediate.cer -noout -subject
+          # Firebase plist must parse (python3 is preinstalled on runners).
+          python3 -c 'import plistlib; plistlib.load(open("GoogleService-Info.plist","rb")); print("firebase plist: parses OK")'
+          # PKCS12 outer container: parses WITHOUT the password, so this
+          # separates "base64 payload corrupted" from "wrong password".
+          if openssl asn1parse -in dist-cert.p12 -noout >/dev/null 2>&1; then
+            echo "p12 container structure:      OK"
+          else
+            echo "p12 container structure:      CORRUPTED (base64 payload damaged)"
+            exit 1
+          fi
+          # The decisive check: same MAC verification macOS's security import
+          # performs. Wrong password or damaged encrypted bags fail here.
+          if openssl pkcs12 -in dist-cert.p12 -noout -passin "pass:$APPLE_DISTRIBUTION_P12_PASSWORD"; then
+            echo "p12 + password pair:          VERIFIED"
+          else
+            echo "p12 + password pair:          FAILED MAC verification (wrong password or corrupt p12)"
+            exit 1
+          fi
 
+  import-identity:
+    needs: verify-secrets
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
       - name: Import Apple Distribution identity into temporary keychain
         env:
           APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
