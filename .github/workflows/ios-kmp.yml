@@ -67,7 +67,10 @@ jobs:
 
       - name: Compile iOS ARM64 Kotlin
         run: |
+          # google-services.json is gitignored and absent in CI; skip androidApp's
+          # config-time check since this job only builds the iOS framework.
           ./gradlew \
+            -PskipAndroidGoogleServices \
             :crossPlatform:compileKotlinIosArm64 \
             :crossPlatform:generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli \
             :crossPlatform:linkDebugFrameworkIosArm64 \

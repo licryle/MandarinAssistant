@@ -71,7 +71,9 @@ dependencies {
 }
 
 val googleServicesFile = file("google-services.json")
-if (!googleServicesFile.exists()) {
+// google-services.json is gitignored and therefore absent in CI, which only builds
+// the iOS framework. CI passes -PskipAndroidGoogleServices to skip this check.
+if (!googleServicesFile.exists() && !project.hasProperty("skipAndroidGoogleServices")) {
     throw GradleException(
         "Google Services configuration missing: google-services.json not found in androidApp folder (${googleServicesFile.absolutePath}). " +
         "Please download google-services.json from Firebase Console and place it in the androidApp directory."
