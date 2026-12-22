@@ -422,9 +422,11 @@ app-group sharing with the widget and the share extension.
 
 ### Prerequisites and maintenance
 
-- An app record for `net.vertex8.hskwidgetassist` must already exist in App
-  Store Connect (create it once in the web UI; `altool` cannot create
-  records).
+- The app record for `net.vertex8.hskwidgetassist` already exists in App
+  Store Connect ("Mandarin Assistant HSK Widget", verified via the ASC
+  `/apps` API on 2026-12-23), so no manual web-UI step is needed.
+  (`altool` cannot create records — this would be a prerequisite only for
+  a brand-new app.)
 - Certificate and profiles expire 2027-12-22. Before then (or after any
   bundle-id/team change), re-run `scripts/provision-apple-distribution.sh`
   and re-set the secrets it regenerates.

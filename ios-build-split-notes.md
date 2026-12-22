@@ -430,3 +430,44 @@ Diagnosis state:
   certificate, fetches the WWDR intermediate via AIA, creates fresh App
   Store profiles bound to the new cert, rebuilds `distribution.p12`, and
   emits `gh-secrets.sh` resetting all signing secrets newline-free).
+
+## Re-provisioning + smoke-validator fix (2026-12-23)
+
+- The stored p12/password pair from the 2026-12-22 provisioning was
+  unrecoverable (output dir wiped) and failed the CI MAC check, so the
+  identity was re-provisioned from scratch:
+  - New Apple Distribution certificate `3582V5TT3V`, serial
+    `5A18FB20A850E24DD04D90D83AB4D161`, valid to 2027-12-22. The old cert
+    `24Z6V2P2UK` (private key lost) remains on the team — harmless, 2 of 3
+    quota slots used; the ASC API cannot delete certificates.
+  - Its 3 orphaned App Store profiles (`27R86USRTS`, `3VFHQQ65BP`,
+    `4QVQFRUVNQ`) were deleted via the ASC API so the new profiles could be
+    created (note: `/profiles` only populates `relationships.certificates`
+    when `include=certificates` is passed).
+  - 3 fresh App Store profiles bound to the new cert: `Z32PW6KDTP` (app),
+    `885G7GFD57` (widget), `957SGKDG4G` (share extension); all reference
+    the app group.
+  - Fresh `distribution.p12` (3510 bytes) + fresh 48-hex password; the 4
+    distribution secrets were reset via the generated `gh-secrets.sh`
+    (18:09Z); ASC key id/issuer and the Firebase plist secrets unchanged.
+- Local validation of the new material — all passed: `openssl pkcs12
+  -noout -passin` MAC check; base64 roundtrip sha256 identical to the
+  source file; p12 leaf = new cert serial. p12 uses OpenSSL 3.x defaults:
+  PBES2 / PBKDF2 (hmacWithSHA256) / AES-256-CBC, SHA256 MAC, 2048
+  iterations.
+- Smoke run 51132269219: `verify-secrets` failed on the container check —
+  a FALSE POSITIVE in the validator, not the material: `openssl asn1parse`
+  defaults to `-inform PEM` and PKCS12 is DER, so the check flagged every
+  DER p12 as "CORRUPTED" and exited before the decisive MAC check ran.
+  Proof the secret transfer is lossless: the CI-decoded p12 sha256
+  (`03489ca123ed795842d981fb5372f1696be1be7b817cae9bf5409b0a68849f5d`)
+  matches the local file exactly (3510 bytes, password length 48). Fixed
+  with `-inform DER`; the MAC check (`openssl pkcs12`) auto-detects the
+  format and was already correct.
+- Remaining unknown: whether macOS `security import` accepts the
+  OpenSSL 3.x AES-256 p12 format. The original failure was a genuine
+  secret/password mismatch — ruled out for the new material by the sha
+  match + local MAC check — so the format is the only variable left.
+  Release run 51132281280 is the definitive test (its keychain-import step
+  is exactly what the smoke's macOS job would test); expected
+  `CFBundleVersion = 78 + run_number`.

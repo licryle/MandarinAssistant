@@ -49,7 +49,8 @@ jobs:
           python3 -c 'import plistlib; plistlib.load(open("GoogleService-Info.plist","rb")); print("firebase plist: parses OK")'
           # PKCS12 outer container: parses WITHOUT the password, so this
           # separates "base64 payload corrupted" from "wrong password".
-          if openssl asn1parse -in dist-cert.p12 -noout >/dev/null 2>&1; then
+          # NB: asn1parse defaults to PEM; PKCS12 is DER, hence -inform DER.
+          if openssl asn1parse -inform DER -in dist-cert.p12 -noout >/dev/null 2>&1; then
             echo "p12 container structure:      OK"
           else
             echo "p12 container structure:      CORRUPTED (base64 payload damaged)"
