@@ -249,11 +249,16 @@ if [[ ! -f "$OUT/p12-password.txt" ]]; then
   chmod 600 "$OUT/p12-password.txt"
 fi
 P12_PASS="$(cat "$OUT/p12-password.txt")"
+# NB: OpenSSL 3.x defaults to a modern PKCS12 (PBES2/PBKDF2/AES-256-CBC +
+# SHA256 MAC) that macOS's Security framework REJECTS in `security import`,
+# with the misleading error "MAC verification failed during PKCS12 import
+# (wrong password?)". Force the legacy 3DES/SHA1 algorithms macOS accepts.
 openssl pkcs12 -export \
   -inkey "$OUT/distribution-key.pem" \
   -in "$OUT/distribution-cert.pem" \
   -passout "pass:$P12_PASS" \
   -name "MandarinAssistant Distribution CI" \
+  -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 \
   -out "$OUT/distribution.p12"
 chmod 600 "$OUT/distribution.p12"
 echo "   wrote $OUT/distribution.p12"

@@ -2,9 +2,12 @@ name: Signing material smoke test
 
 # Fast validation of the App Store signing secrets without running the full
 # release build. The linux job is the decisive one: it decodes each secret,
-# checks the PKCS12 container structure, and runs the same MAC verification
+# checks the PKCS12 container structure, runs the same MAC verification
 # `security import` performs on macOS (openssl pkcs12 fails with a MAC error
-# on exactly the wrong-password/corrupt-payload cases). Only sizes and
+# on exactly the wrong-password/corrupt-payload cases), and checks the p12
+# encryption format is the legacy 3DES/SHA1 macOS accepts (OpenSSL 3.x's
+# modern AES-256/PBKDF2 default is rejected by macOS with a misleading
+# "wrong password?" error). Only sizes and
 # lengths are printed — never secret values. The macos job then performs the
 # exact keychain import + codesign identity lookup the release job uses, and
 # only runs once the material is proven good (macOS arm64 runner capacity is
@@ -64,6 +67,17 @@ jobs:
             echo "p12 + password pair:          FAILED MAC verification (wrong password or corrupt p12)"
             exit 1
           fi
+          # Format check: OpenSSL 3.x defaults to PBES2/PBKDF2/AES-256 +
+          # SHA256 MAC, which macOS's Security framework rejects in
+          # `security import` — reported misleadingly as "MAC verification
+          # failed (wrong password?)". The p12 must use legacy 3DES/SHA1.
+          INFO="$(openssl pkcs12 -info -noout -passin "pass:$APPLE_DISTRIBUTION_P12_PASSWORD" -in dist-cert.p12 2>&1 || true)"
+          echo "p12 crypto:                   $(grep -E 'MAC:|Encrypted data|Keybag' <<<"$INFO" | tr '\n' ';' | sed 's/  */ /g')"
+          if grep -qE 'AES|PBES2' <<<"$INFO"; then
+            echo "p12 format:                   UNSUPPORTED by macOS (OpenSSL 3.x modern format)"
+            exit 1
+          fi
+          echo "p12 format:                   OK (legacy 3DES/SHA1, macOS-compatible)"
 
   import-identity:
     needs: verify-secrets

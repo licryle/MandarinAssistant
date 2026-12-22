@@ -471,3 +471,40 @@ Diagnosis state:
   Release run 51132281280 is the definitive test (its keychain-import step
   is exactly what the smoke's macOS job would test); expected
   `CFBundleVersion = 78 + run_number`.
+
+## macOS p12 format incompatibility — the real root cause (2026-12-23)
+
+- Release run 51132281280 answered the unknown: `security import` failed
+  with the SAME `SecKeychainItemImport: MAC verification failed during
+  PKCS12 import (wrong password?)` error — on a p12 whose bytes were
+  proven identical in CI and whose password was proven valid locally.
+  The smoke run 51135051575 meanwhile passed `verify-secrets` (the
+  `-inform DER` fix works) and its macOS job was cancelled on runner
+  capacity, so the release run was the only macOS signal — and it is
+  conclusive.
+- Root cause (well-documented upstream issue): OpenSSL 3.x changed the
+  PKCS12 export defaults to PBES2/PBKDF2/AES-256-CBC with a SHA256 MAC.
+  macOS's Security framework cannot negotiate that algorithm set in
+  `SecKeychainItemImport` and reports it with the misleading
+  "wrong password?" message. The password was never wrong.
+- Fix: re-export the p12 with the legacy algorithms macOS accepts:
+  `openssl pkcs12 -export ... -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES
+  -macalg sha1` (same key, cert, and password — only the container
+  changes). New p12: 3344 bytes, sha256
+  `790d38d718579546bdf620a21fbe57a443edc3d2be3fab36f090421d5a722240`,
+  `pbeWithSHA1And3-KeyTripleDES-CBC` bags + `MAC: sha1`. Locally
+  re-verified: MAC check with the CI password passes, leaf serial is the
+  active cert (`5A18FB20A850E24DD04D90D83AB4D161`), and the private key
+  roundtrips (pubout sha256 identical to `distribution-key.pem`).
+  `APPLE_DISTRIBUTION_P12` secret reset 18:42Z; password secret unchanged.
+  The old modern-format p12 is kept as
+  `distribution-p12-openssl3-modern.bak` (useless for macOS, kept only
+  for reference).
+- `scripts/provision-apple-distribution.sh` now exports with the legacy
+  flags (commented); the smoke `verify-secrets` job gained a format check
+  (fails on AES/PBES2 in `openssl pkcs12 -info` output) so this failure
+  mode is caught on ubuntu in seconds instead of after a 40-minute
+  release build.
+- Next: smoke run to confirm the macOS `security import` job passes with
+  the legacy-format p12, then the release run (expected
+  `CFBundleVersion = 78 + run_number`).
