@@ -164,3 +164,279 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           overwrite: true
+
+  build-ios-release:
+    name: Build, sign and upload App Store release
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_RUN_NUMBER: ${{ github.run_number }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Cache Kotlin/Native dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.konan
+            ~/.konan/dependencies
+          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ios-kmp.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-konan-
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install real Firebase plist
+        env:
+          FIREBASE_GOOGLE_SERVICE_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_PLIST }}
+        run: |
+          # The debug job embeds a placeholder plist; App Store builds need the
+          # real one because hskwidgetApp.swift calls FirebaseApp.configure()
+          # unconditionally. Stored base64-encoded; macOS runners decode with
+          # BSD base64 -D. The project uses PBXFileSystemSynchronizedRootGroup,
+          # so the file under iosApp/hskwidget/ is picked up automatically and
+          # Xcode's CopyPlistFile step embeds it as binary1.
+          mkdir -p iosApp/hskwidget
+          printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -D > iosApp/hskwidget/GoogleService-Info.plist
+          plutil -lint iosApp/hskwidget/GoogleService-Info.plist
+
+      - name: Build KMP release framework, resources and database
+        run: |
+          # Same task list as the debug job, with the release framework link
+          # (linkReleaseFrameworkIosArm64 -> .../releaseFramework/) instead of
+          # the debug one.
+          ./gradlew \
+            -PskipAndroidGoogleServices \
+            :crossPlatform:compileKotlinIosArm64 \
+            :crossPlatform:generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli \
+            :crossPlatform:linkReleaseFrameworkIosArm64 \
+            :crossPlatform:assembleIosArm64MainResources \
+            :hsktextviews:assembleIosArm64MainResources \
+            :crossPlatform:copyGeneratedDatabase \
+            --no-daemon \
+            --console=plain
+
+      - name: Verify framework artifact
+        run: |
+          test -d "crossPlatform/build/bin/iosArm64/releaseFramework/crossPlatform.framework"
+          test -d "iosApp/KotlinMultiplatformLinkedPackage"
+          test -d "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget"
+          test -d "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
+          test -f "iosApp/hskwidget/databases/Mandarin_Assistant.db"
+          du -sh \
+            "crossPlatform/build/bin/iosArm64/releaseFramework/crossPlatform.framework" \
+            "iosApp/KotlinMultiplatformLinkedPackage" \
+            "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget" \
+            "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews" \
+            "iosApp/hskwidget/databases/Mandarin_Assistant.db"
+
+      - name: Stage framework for the app link
+        run: |
+          mkdir -p iosApp/Frameworks
+          rm -rf iosApp/Frameworks/crossPlatform.framework
+          cp -R \
+            "crossPlatform/build/bin/iosArm64/releaseFramework/crossPlatform.framework" \
+            "iosApp/Frameworks/crossPlatform.framework"
+
+      - name: Build unsigned release app
+        run: |
+          # Build number: APP_VERSION_CODE from Version.xcconfig plus the
+          # workflow run number, so every upload (including re-runs of the
+          # same commit) gets a unique, monotonically increasing
+          # CFBundleVersion without committing a bump. The command-line
+          # CURRENT_PROJECT_VERSION override wins over the target-level
+          # $(APP_VERSION_CODE), and GENERATE_INFOPLIST_FILE=YES injects it
+          # as CFBundleVersion.
+          base="$(awk '/^APP_VERSION_CODE/ {print $3}' iosApp/Version.xcconfig | tr -d '\r')"
+          build_code=$((base + GITHUB_RUN_NUMBER))
+          echo "CFBundleVersion will be $build_code (base $base + run $GITHUB_RUN_NUMBER)"
+          # Built unsigned (CODE_SIGNING_ALLOWED=NO) and signed manually below,
+          # because xcross's local link path is dead (ld64.lld chained-fixup
+          # bug) and Xcode's own signing needs a Mac with the profiles in a
+          # keychain. OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES skips the Gradle
+          # script phase (framework already staged). Crashlytics dSYM upload
+          # is skipped per project decision.
+          xcodebuild \
+            -project iosApp/hskwidget.xcodeproj \
+            -scheme hskwidget \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-app-release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES \
+            SKIP_CRASHLYTICS_UPLOAD=YES \
+            CURRENT_PROJECT_VERSION="$build_code" \
+            build
+
+      - name: Package unsigned release app
+        run: |
+          app="build/ios-app-release/Build/Products/Release-iphoneos/hskwidget.app"
+          test -d "$app"
+          test -x "$app/hskwidget"
+          # ditto preserves symlinks and executable bits, unlike a plain zip.
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$app" "build/hskwidget-unsigned-release.app.zip"
+          ls -lh "build/hskwidget-unsigned-release.app.zip"
+
+      - name: Upload unsigned iOS release app artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hskwidget-unsigned-release-${{ github.sha }}
+          path: build/hskwidget-unsigned-release.app.zip
+          if-no-files-found: error
+          retention-days: 30
+          # Name is sha-based: re-running the same commit replaces the
+          # artifact instead of failing on a name collision.
+          overwrite: true
+
+      - name: Import Apple Distribution identity into temporary keychain
+        env:
+          APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_CERT_INTERMEDIATE: ${{ secrets.APPLE_CERT_INTERMEDIATE }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/ci-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$APPLE_DISTRIBUTION_P12" | base64 -D > "$RUNNER_TEMP/dist-cert.p12"
+          security import "$RUNNER_TEMP/dist-cert.p12" -k "$KEYCHAIN" \
+            -P "$APPLE_DISTRIBUTION_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -A
+          # Without the partition list, codesign asks for key access and hangs
+          # headless (errSecInternalComponent / "User interaction is not
+          # allowed"). This is the most-missed step in CI signing setups.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          # WWDR intermediate so codesign can build a complete certificate chain.
+          printf '%s' "$APPLE_CERT_INTERMEDIATE" | base64 -D > "$RUNNER_TEMP/apple-intermediate.cer"
+          security import "$RUNNER_TEMP/apple-intermediate.cer" -k "$KEYCHAIN" -T /usr/bin/security
+          security list-keychains -d user -s "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/dist-cert.p12" "$RUNNER_TEMP/apple-intermediate.cer"
+          IDENTITY="$(security find-identity -v -p codesigning | grep 'Apple Distribution' | head -n1 | awk '{print $2}')"
+          if [ -z "$IDENTITY" ]; then
+            echo "No Apple Distribution identity found in keychain:" >&2
+            security find-identity -v -p codesigning >&2
+            exit 1
+          fi
+          echo "Signing identity: $IDENTITY"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Sign release app and extensions
+        env:
+          APPLE_PROFILES_TAR_GZ: ${{ secrets.APPLE_PROFILES_TAR_GZ }}
+        run: |
+          app="build/ios-app-release/Build/Products/Release-iphoneos/hskwidget.app"
+          KEYCHAIN="$RUNNER_TEMP/ci-signing.keychain-db"
+          IDENTITY="${APPLE_SIGNING_IDENTITY:?APPLE_SIGNING_IDENTITY is not set}"
+          # Profiles are stored as ./<bundle-id>.mobileprovision entries in a
+          # tar.gz (see scripts/provision-apple-distribution.sh).
+          rm -rf "$RUNNER_TEMP/profiles"
+          mkdir -p "$RUNNER_TEMP/profiles"
+          printf '%s' "$APPLE_PROFILES_TAR_GZ" | base64 -D | tar -xz -C "$RUNNER_TEMP/profiles"
+          ls -l "$RUNNER_TEMP/profiles"
+
+          # Sign one bundle: embed its profile, extract entitlements from the
+          # profile (mirroring xcross/fastlane sigh: security cms -D +
+          # PlistBuddy, with a plutil fallback), then codesign.
+          sign() {
+            bundle="$1"
+            bundle_id="$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")"
+            profile="$RUNNER_TEMP/profiles/$bundle_id.mobileprovision"
+            if [ ! -f "$profile" ]; then
+              echo "Missing provisioning profile for $bundle_id ($bundle)" >&2
+              exit 1
+            fi
+            cp "$profile" "$bundle/embedded.mobileprovision"
+            security cms -D -i "$profile" > "$RUNNER_TEMP/profile-decoded.plist"
+            /usr/libexec/PlistBuddy -x -c 'Print :Entitlements' "$RUNNER_TEMP/profile-decoded.plist" \
+              > "$RUNNER_TEMP/bundle.entitlements" 2>/dev/null || true
+            if [ ! -s "$RUNNER_TEMP/bundle.entitlements" ]; then
+              plutil -extract Entitlements xml1 -o "$RUNNER_TEMP/bundle.entitlements" "$RUNNER_TEMP/profile-decoded.plist"
+            fi
+            codesign --force --timestamp --generate-entitlement-der \
+              --sign "$IDENTITY" --keychain "$KEYCHAIN" \
+              --entitlements "$RUNNER_TEMP/bundle.entitlements" \
+              "$bundle"
+          }
+
+          # Deepest first: the four dynamic Firebase/Google frameworks have no
+          # matching profiles (their bundle ids are not ours) so they get
+          # identity-only signing; then the two app extensions; then the root
+          # app last. crossPlatform.framework is static and linked into the
+          # binaries, so there is nothing to sign for it.
+          for fw in "$app/Frameworks/"*.framework; do
+            codesign --force --timestamp --generate-entitlement-der \
+              --sign "$IDENTITY" --keychain "$KEYCHAIN" "$fw"
+          done
+          for ext in "$app/PlugIns/"*.appex; do
+            sign "$ext"
+          done
+          sign "$app"
+
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: Package signed IPA
+        run: |
+          app="build/ios-app-release/Build/Products/Release-iphoneos/hskwidget.app"
+          stage="$RUNNER_TEMP/ipa-stage"
+          # No symlinks exist in the built app (verified), so cp -R is safe and
+          # avoids ditto's AppleDouble pollution inside the archive.
+          rm -rf "$stage"
+          mkdir -p "$stage/Payload"
+          cp -R "$app" "$stage/Payload/"
+          (cd "$stage" && zip -qry "$GITHUB_WORKSPACE/build/hskwidget-appstore.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/build/hskwidget-appstore.ipa"
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          # altool looks for AuthKey_<KEYID>.p8 in ./private_keys,
+          # ~/private_keys, ~/.private_keys and ~/.appstoreconnect/private_keys;
+          # the filename must match the Key ID exactly. --apiKey takes the Key
+          # ID, not a path. Team key, so no --api-key-subject.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_API_KEY_P8" | base64 -D > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          # --upload-app is deprecated but still functional; --upload-package
+          # would need extra --asc-public-id/--apple-id/--bundle-id params.
+          # The app record for net.vertex8.hskwidgetassist must already exist
+          # in App Store Connect (create it once in the ASC web UI if not).
+          xcrun altool --upload-app \
+            -f "$GITHUB_WORKSPACE/build/hskwidget-appstore.ipa" \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
+
+      - name: Clean up signing material
+        if: always()
+        run: |
+          rm -f "$HOME/.appstoreconnect/private_keys/"*.p8
+          rm -rf "$RUNNER_TEMP/profiles" "$RUNNER_TEMP/ipa-stage"
+          security delete-keychain "$RUNNER_TEMP/ci-signing.keychain-db" || true

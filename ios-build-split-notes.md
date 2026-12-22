@@ -261,5 +261,138 @@ Split the Kotlin Multiplatform / iOS build so that:
   REST API above.
 - Docs updated: `docs/ios-build-guide.md` gained a "Device tunnel" section and
   concrete launch/verify commands; project skill added at
-  `.opencode/skills/ios-device-test/SKILL.md`. Release packaging is out of
-  scope here — separate project.
+  `.opencode/skills/ios-device-test/SKILL.md`. Release packaging was out of
+  scope at the time; it is now implemented — see "Distribution readiness"
+  below and the guide's "Distribution: App Store / TestFlight" section.
+
+## Distribution readiness — Phase 0: local signing NOT viable (2026-12-22)
+
+Goal: release CI job + signing/upload path targeting App Store/TestFlight.
+User decisions: export method **`app-store`** (TestFlight/App Store),
+signing **local first** (Phase 0 decides), skip Crashlytics dSYM upload in CI
+(`SKIP_CRASHLYTICS_UPLOAD=YES`).
+
+### Phase 0 feasibility test — FAILED (Route A dead)
+
+- `xcross swift build --configuration debug` locally (debug framework staged at
+  `iosApp/Frameworks/crossPlatform.framework`) fails at the link step with the
+  same ld64.lld bug already documented above:
+  `error: rebase target address 0x743830e71348 does not fit into chained fixup.
+  Re-link with -no_fixup_chains` (log: `/tmp/opencode/xcross-link-test.log`).
+- Linker-version check (xcross resolver searches PATH + `/usr/lib/llvm-*/bin`,
+  prefers linkers not beside `swift`; no config-file override in 2.3.2):
+  - xcross toolchain `ld64.lld` 21.0.0 — fails (above).
+  - Standalone `/nix/store/…-lld-21.1.8/bin/ld64.lld` prepended to PATH —
+    fails identically (address varies per run, e.g. `0x70d3eac71348`; low bits
+    stable → deterministic garbage pointer in input data, not version-specific).
+- Failure context: link of the widget extension with `-application_extension`
+  plus warning "using '-application_extension' with unsafe dylib:
+  libXcrossXcodeDeps.dylib" (xcross SwiftPM shim, ~10 MB).
+- `-no_fixup_chains` remains forbidden: it silences the link error but writes
+  malformed `__objc_selrefs` → dyld crashes before `main` (see investigation
+  above). No local linker workaround exists.
+- **Conclusion: local app linking is impossible on this host. Route A (local
+  xcross signing, no CI secrets) is not viable. Pivot to Route B.**
+
+### Route B (implemented 2026-12-23): CI signs + uploads
+
+Resolved during implementation — every item below was verified, not assumed:
+
+- **One release job** (`build-ios-release` in `.github/workflows/ios-kmp.yml`,
+  `macos-latest`, 120 min, same triggers): build → package unsigned zip
+  artifact → sign in place → package IPA → `altool` upload. Not split into
+  build/sign jobs; the unsigned app is captured as an artifact *before*
+  in-place signing, so a signing failure never loses the build. Public repo →
+  only the unsigned `.app` zip is published
+  (`hskwidget-unsigned-release-<sha>`); the signed IPA stays inside the job.
+- **Real Firebase plist**: repo secret `FIREBASE_GOOGLE_SERVICE_PLIST`
+  (base64; macOS runner decodes with BSD `base64 -D`) written to
+  `iosApp/hskwidget/GoogleService-Info.plist` before the Release build. No
+  pbxproj edit needed: `PBXFileSystemSynchronizedRootGroup` + Xcode's
+  `CopyPlistFile` (`--convert binary1`) embeds it (mechanism proven in the
+  debug build log). Placeholder plist stays for the debug job only —
+  `FirebaseApp.configure()` at `iosApp/hskwidget/hskwidgetApp.swift:63` is
+  unconditional.
+- **Gradle**: debug job's task list with `linkReleaseFrameworkIosArm64`
+  (task existence + `releaseFramework` output dir re-verified via
+  `./gradlew :crossPlatform:tasks --all`), separate derivedDataPath
+  `build/ios-app-release`. `swiftPMDependencies` stays macOS-gated; CI does
+  not pass `skipSwiftDependencies`; `-PskipAndroidGoogleServices` as usual.
+  `generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli` is supplied
+  by the external linkage plugin (not defined in any project `*.kts`) and is
+  configuration-independent — the synthetic package only declares the
+  Firebase/Google SwiftPM dependencies; the app links the staged
+  `iosApp/Frameworks/crossPlatform.framework`.
+- **xcross `auth --import-distribution` abandoned**: identity provisioned
+  from Linux by `scripts/provision-apple-distribution.sh` (completed
+  2026-12-22: Apple Distribution cert `24Z6V2P2UK`, serial
+  `730216D5334A22815BCC7684B24D3D17`, valid to 2027-12-22; 3 App Store
+  profiles; WWDR G3) and handed to CI as 8 repo secrets, all re-verified set
+  via `gh secret list`. Encodings: p12 / profiles-tar / intermediate / p8 /
+  plist base64 (`base64 -w0`); p12 password, ASC key id, issuer id raw.
+- **Manual `codesign`**, mirroring fastlane `sigh`'s `lib/assets/resign.sh`
+  (fetched and verified verbatim):
+  - Build unsigned (`CODE_SIGNING_ALLOWED=NO` etc.); profiles bundled as
+    `profiles.tar.gz` with `./<bundle-id>.mobileprovision` entries; each
+    `.appex` matched to its profile by `CFBundleIdentifier` from its
+    `Info.plist`.
+  - Keychain: `create-keychain` → `set-keychain-settings -lut 21600` →
+    `unlock-keychain` → import p12 `-T /usr/bin/codesign -T
+    /usr/bin/security -A` → `set-key-partition-list -S apple-tool:,apple:,
+    codesign: -s -k <pw>` (the most-missed step; without it codesign hangs
+    headless) → import WWDR intermediate → `list-keychains`/`default-keychain`.
+  - Entitlements extracted per profile: `security cms -D -i` +
+    `PlistBuddy -x -c 'Print Entitlements'` (fastlane's idiom; fastlane uses
+    `openssl smime -verify -noverify -nosigs -inform DER` instead of
+    `security cms -D` to avoid importing the profile cert into the keychain,
+    fastlane #30186 — either works). `plutil -extract Entitlements xml1` as
+    fallback. `--generate-entitlement-der` passed to codesign. Repo
+    `.entitlements` files are NOT used by CI signing.
+  - Order: deepest first — the 4 dynamic frameworks under `Frameworks/`
+    (`GoogleAppMeasurement`, `FirebaseAnalytics`,
+    `GoogleAdsOnDeviceConversion`, `GoogleAppMeasurementIdentitySupport`;
+    Firebase iOS SDK 12.18.0) signed identity-only (their bundle ids have no
+    profiles of ours), then the 2 `.appex`, then the app.
+    `crossPlatform.framework` is static (`isStatic = true`,
+    `crossPlatform/build.gradle.kts:110`) → linked into the binaries,
+    nothing to sign; no dylibs exist, no appex-level frameworks.
+  - Verify: `codesign --verify --deep --strict`.
+- **Profile entitlements inspected via the ASC API (2026-12-23)**: all 3
+  profiles grant exactly `application-identifier`,
+  `com.apple.developer.team-identifier`, `keychain-access-groups`,
+  `beta-reports-active`, `get-task-allow=NO` and
+  `com.apple.security.application-groups = group.net.vertex8.hskwidgetassist2`
+  — and no `app-sandbox`. Hence `iosApp/hskwidget/hskwidget.entitlements`
+  drops `com.apple.security.app-sandbox` +
+  `com.apple.security.files.user-selected.read-only`, keeping the repo file
+  consistent with what the distribution profiles grant (extension
+  entitlements were already app-group-only). CI profile-based signing keeps
+  app-group sharing intact.
+- **Build number**: parse `APP_VERSION_CODE` from `iosApp/Version.xcconfig`
+  (base 78), add `github.run_number`, pass as `CURRENT_PROJECT_VERSION=`
+  command-line override — wins over the target-level `$(APP_VERSION_CODE)`,
+  unique and monotonic across re-runs, no committed bumps.
+  `GENERATE_INFOPLIST_FILE=YES` injects `CFBundleVersion` /
+  `CFBundleShortVersionString`; verified no source `Info.plist` carries
+  version keys (no matches in any of the three targets).
+- **altool upload confirmed**: `xcrun altool --upload-app -f <ipa> -t ios
+  --apiKey <KEY_ID> --apiIssuer <UUID>`; `--upload-app` deprecated but
+  functional (`--upload-package` preferred but requires
+  `--asc-public-id/--apple-id/--bundle-id/--bundle-version/
+  --bundle-short-version-string`). altool searches `./private_keys`,
+  `~/private_keys`, `~/.private_keys`, `~/.appstoreconnect/private_keys` for
+  `AuthKey_<KEY_ID>.p8` (filename must match the Key ID exactly; `--apiKey`
+  takes the Key ID, not a path) → p8 written to
+  `~/.appstoreconnect/private_keys/`. Team key → no `--api-key-subject`.
+- **IPA packaging**: no symlinks in the built app (verified) → `mkdir
+  Payload`, `cp -R` the app in, `zip -qry` (avoids ditto's AppleDouble
+  pollution). The unsigned artifact zip uses ditto for parity with the debug
+  job's local-fetch path.
+- **Local machine keeps its role**: `scripts/fetch-ios-app.sh` for device
+  testing of CI debug builds (xcross Apple-ID dev signing still works — it
+  signs a CI-built `.app`, no local linking involved).
+
+Remaining manual step: an app record for `net.vertex8.hskwidgetassist` must
+exist in App Store Connect before the first `altool` upload (create it once
+in the ASC web UI; altool cannot create records). First run:
+`gh workflow run ios-kmp.yml` and watch both jobs.

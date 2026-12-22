@@ -5,11 +5,11 @@ This repository splits the Kotlin Multiplatform / iOS build across two hosts:
 | Host | What it does |
 |------|--------------|
 | **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation, and signing/installing an already-built `.app`. **No** iOS app linking (see the ld64.lld note below). |
-| **GitHub Actions `macos-latest`** | Builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker. Uploads both artifacts. |
+| **GitHub Actions `macos-latest`** | Two jobs in one workflow. `build-ios` (debug) builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker, and uploads both artifacts. `build-ios-release` additionally signs the release app with the Apple Distribution identity and uploads the IPA to App Store Connect (see "Distribution" below). |
 
-**Scope:** this guide covers debug testing on a physical device only. Release
-packaging and App Store upload are a separate project and are not documented
-here.
+**Scope:** the debug device-testing loop is the main subject; the App Store /
+TestFlight release pipeline is documented in "Distribution: App Store /
+TestFlight" below.
 
 ## Why the split
 
@@ -322,6 +322,114 @@ Xcode/SwiftPM linkage (Firebase, GoogleSignIn, GoogleAPIClientForREST_Drive)
 works unchanged. The Crashlytics dSYM phase now honours
 `SKIP_CRASHLYTICS_UPLOAD=YES`, which is what the CI app build sets (the
 placeholder plist is not a real Firebase project).
+
+## Distribution: App Store / TestFlight
+
+The same workflow carries a second job, `build-ios-release` ("Build, sign and
+upload App Store release"), triggered by the same `workflow_dispatch` / `v*`
+events. One job on one runner: build → package the unsigned app as an
+artifact → sign in place → package the IPA → upload. The unsigned artifact is
+captured *before* in-place signing, so a signing failure never loses the
+build, and because the repo is public only the **unsigned** `.app` zip is
+published (`hskwidget-unsigned-release-<sha>`); the signed IPA stays inside
+the job for `altool`.
+
+Why manual `codesign` instead of `xcodebuild -exportArchive` or xcross:
+
+- The local link path is dead on this host (ld64.lld chained-fixup bug below;
+  `-no_fixup_chains` is forbidden), so the app must be built on macOS CI.
+- Xcode's own signing would need the identity + profiles in a runner keychain
+  anyway; manual signing from the same inputs is simpler and keeps the
+  unsigned artifact capturable. xcross 2.3.2's
+  `auth --import-distribution` path was abandoned for it.
+- The identity is provisioned from Linux by
+  `scripts/provision-apple-distribution.sh` (Apple Distribution certificate,
+  3 App Store profiles, WWDR G3 intermediate) and handed to CI as 8 repo
+  secrets — all set (verified with `gh secret list`, 2026-12-22):
+
+| Secret | Contents | Encoding |
+|--------|----------|----------|
+| `APPLE_DISTRIBUTION_P12` | certificate + private key | base64 |
+| `APPLE_DISTRIBUTION_P12_PASSWORD` | p12 password | raw |
+| `APPLE_CERT_INTERMEDIATE` | WWDR G3 intermediate (PEM) | base64 |
+| `APPLE_PROFILES_TAR_GZ` | 3 profiles as `./<bundle-id>.mobileprovision` | base64 |
+| `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID` | App Store Connect API key | raw |
+| `ASC_API_KEY_P8` | the API key `.p8` | base64 |
+| `FIREBASE_GOOGLE_SERVICE_PLIST` | real `GoogleService-Info.plist` | base64 |
+
+The 3 App Store profiles grant exactly `application-identifier`,
+`com.apple.developer.team-identifier`, `keychain-access-groups`,
+`beta-reports-active`, `get-task-allow=NO` and
+`com.apple.security.application-groups = group.net.vertex8.hskwidgetassist2`
+(inspected via the ASC API, 2026-12-23) — and no `app-sandbox`, which is why
+`iosApp/hskwidget/hskwidget.entitlements` keeps only the app group. CI
+signing extracts entitlements *from the profiles*, so the shipped app keeps
+app-group sharing with the widget and the share extension.
+
+### Job flow
+
+1. Decode `FIREBASE_GOOGLE_SERVICE_PLIST` into
+   `iosApp/hskwidget/GoogleService-Info.plist` (base64; BSD `base64 -D` on
+   the macOS runner). The app calls `FirebaseApp.configure()` unconditionally,
+   so the debug job's placeholder plist cannot ship. The project's
+   `PBXFileSystemSynchronizedRootGroup` picks the file up automatically and
+   Xcode's `CopyPlistFile` step embeds it as binary — no pbxproj edit needed.
+2. Gradle: the debug job's task list with
+   `:crossPlatform:linkReleaseFrameworkIosArm64` (output
+   `crossPlatform/build/bin/iosArm64/releaseFramework/`), staged into
+   `iosApp/Frameworks/` as usual. `skipSwiftDependencies` is never passed;
+   `-PskipAndroidGoogleServices` as usual.
+3. `xcodebuild -configuration Release -derivedDataPath build/ios-app-release`,
+   unsigned (`CODE_SIGNING_ALLOWED=NO`, `CODE_SIGNING_REQUIRED=NO`, empty
+   identity/team), `OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES`,
+   `SKIP_CRASHLYTICS_UPLOAD=YES` (project decision). No `ENABLE_DEBUG_DYLIB`
+   — that workaround exists only for the Debug configuration.
+   Build number: `CURRENT_PROJECT_VERSION=$((APP_VERSION_CODE + run_number))`
+   on the command line (base from `iosApp/Version.xcconfig`, currently 78,
+   parsed with awk), so every upload — including re-runs of the same commit —
+   gets a unique, monotonically increasing `CFBundleVersion` without
+   committing a bump. `GENERATE_INFOPLIST_FILE=YES` + version-less source
+   plists inject it (verified against the debug artifact).
+4. `ditto`-zip the unsigned app and upload it as the workflow artifact.
+5. Keychain: `create-keychain` → `set-keychain-settings -lut 21600` →
+   `unlock-keychain` → import the p12 (`-T /usr/bin/codesign -T
+   /usr/bin/security -A`) → **`set-key-partition-list -S apple-tool:,apple:,
+   codesign:`** (without it codesign hangs headless — the most-missed step)
+   → import the WWDR intermediate → make the keychain the user default.
+   Identity: `security find-identity -v -p codesigning | grep 'Apple
+   Distribution'`.
+6. Sign deepest-first (the order fastlane `sigh`'s `resign.sh` uses): the 4
+   dynamic Firebase/Google frameworks under `Frameworks/` (identity only —
+   their bundle ids have no profiles of ours), then the 2 `.appex`, then the
+   app. Per app bundle: embed `embedded.mobileprovision`, decode it
+   (`security cms -D -i`), extract entitlements
+   (`PlistBuddy -x -c 'Print :Entitlements'`, `plutil -extract` as fallback;
+   the repo `.entitlements` files are *not* used by CI signing), then
+   `codesign --force --timestamp --generate-entitlement-der --sign …`.
+   `crossPlatform.framework` is static (`isStatic = true`) — linked into the
+   binaries, nothing to sign. Finish with
+   `codesign --verify --deep --strict`.
+7. IPA: `Payload/hskwidget.app` via `cp -R` (no symlinks in the built app,
+   verified) + `zip -qry` — no `ditto`, to avoid AppleDouble pollution.
+8. Upload: write the p8 to
+   `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8` (one of altool's
+   search paths; the filename must match the Key ID exactly, and `--apiKey`
+   takes the Key ID, not a path) and run
+   `xcrun altool --upload-app -f <ipa> -t ios --apiKey <KEY_ID> --apiIssuer
+   <ISSUER_ID>`. `--upload-app` is deprecated but functional
+   (`--upload-package` would need extra `--asc-*` parameters); team key, so
+   no `--api-key-subject`.
+
+### Prerequisites and maintenance
+
+- An app record for `net.vertex8.hskwidgetassist` must already exist in App
+  Store Connect (create it once in the web UI; `altool` cannot create
+  records).
+- Certificate and profiles expire 2027-12-22. Before then (or after any
+  bundle-id/team change), re-run `scripts/provision-apple-distribution.sh`
+  and re-set the secrets it regenerates.
+- After a successful upload, process the build in App Store Connect →
+  TestFlight / App Store submission. CI does not retain the signed IPA.
 
 ## Env compatibility (local ↔ CI)
 
