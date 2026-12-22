@@ -112,26 +112,33 @@ kotlin {
         }
     }
 
-    swiftPMDependencies {
-        swiftPackage(
-            url = url("https://github.com/firebase/firebase-ios-sdk.git"),
-            version = from("12.18.0"),
-            products = listOf(
-                product("FirebaseAnalytics"),
-                product("FirebaseCrashlytics"),
-                product("FirebaseCore")
+    // SwiftPM dependencies are only declared on macOS, where the swiftPMImport cinterop can be
+    // produced. On Linux (NixOS) the block below is never evaluated, so no cinterop is registered
+    // and the "Cross Compilation with Cinterop Not Supported" warning does not fire. The accessor
+    // still compiles on Linux (the KMP plugin is applied here), it just isn't executed. Opt out
+    // explicitly with -PskipSwiftDependencies even on macOS.
+    if (isMac && !project.hasProperty("skipSwiftDependencies")) {
+        swiftPMDependencies {
+            swiftPackage(
+                url = url("https://github.com/firebase/firebase-ios-sdk.git"),
+                version = from("12.18.0"),
+                products = listOf(
+                    product("FirebaseAnalytics"),
+                    product("FirebaseCrashlytics"),
+                    product("FirebaseCore")
+                )
             )
-        )
-        swiftPackage(
-            url = url("https://github.com/google/GoogleSignIn-iOS.git"),
-            version = from("9.2.0"),
-            products = listOf(product("GoogleSignIn"))
-        )
-        swiftPackage(
-            url = url("https://github.com/google/google-api-objectivec-client-for-rest.git"),
-            version = from("5.4.0"),
-            products = listOf(product("GoogleAPIClientForREST_Drive"))
-        )
+            swiftPackage(
+                url = url("https://github.com/google/GoogleSignIn-iOS.git"),
+                version = from("9.2.0"),
+                products = listOf(product("GoogleSignIn"))
+            )
+            swiftPackage(
+                url = url("https://github.com/google/google-api-objectivec-client-for-rest.git"),
+                version = from("5.4.0"),
+                products = listOf(product("GoogleAPIClientForREST_Drive"))
+            )
+        }
     }
 
 
