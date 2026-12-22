@@ -228,3 +228,14 @@ Split the Kotlin Multiplatform / iOS build so that:
   - Firebase `GoogleService-Info.plist` is still the 70-byte binary placeholder
     (`CI_BUILD_PLACEHOLDER`); real plist is absent from this Linux host. Need the
     user's real file before launch works.
+- Cloud unsigned app verified end-to-end (run 51007254557, commit 10499116):
+  - CI succeeded; artifact `hskwidget-unsigned-debug-10499116...` (id 17527360710).
+  - With `ENABLE_DEBUG_DYLIB=NO`, the app and both extensions are single binaries
+    (no `*.debug.dylib` / `__preview.dylib`); xcross signed and installed the
+    bundle successfully (`Installed net.vertex8.hskwidgetassist on iPhone de Morgane`).
+  - Real `GoogleService-Info.plist` is now present at
+    `iosApp/hskwidget/GoogleService-Info.plist` (gitignored) and was embedded by
+    `scripts/fetch-ios-app.sh`.
+  - App launches and works on device (syslog shows hskwidget running-active,
+    no crash reports). `pymobiledevice3 developer dvt launch` may return a
+    DeviceProcessControl error even though the app launches successfully.
