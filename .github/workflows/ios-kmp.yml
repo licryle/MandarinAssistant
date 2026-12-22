@@ -1,0 +1,96 @@
+name: iOS KMP Framework
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-kmp-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODEPROJ_PATH: ${{ github.workspace }}/iosApp/hskwidget.xcodeproj
+
+jobs:
+  build-ios-framework:
+    name: Build crossPlatform iOS framework
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          add-job-summary: never
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Cache Kotlin/Native dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.konan
+            ~/.konan/dependencies
+          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ios-kmp.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-konan-
+
+      - name: Create Firebase build placeholder
+        run: |
+          mkdir -p iosApp/hskwidget
+          cat > iosApp/hskwidget/GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CI_BUILD_PLACEHOLDER</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Compile iOS ARM64 Kotlin
+        run: |
+          ./gradlew \
+            :crossPlatform:compileKotlinIosArm64 \
+            :crossPlatform:generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli \
+            :crossPlatform:linkDebugFrameworkIosArm64 \
+            --no-daemon \
+            --console=plain
+
+      - name: Verify framework artifact
+        run: |
+          test -d "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework"
+          test -d "iosApp/KotlinMultiplatformLinkedPackage"
+          du -sh \
+            "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
+            "iosApp/KotlinMultiplatformLinkedPackage"
+
+      - name: Upload iOS framework artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: crossPlatform-ios-arm64-debug-${{ github.sha }}
+          path: |
+            crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework
+            iosApp/KotlinMultiplatformLinkedPackage
+          if-no-files-found: error
+          retention-days: 30
+          # Name is sha-based: re-running the same commit replaces the artifact
+          # instead of failing on a name collision.
+          overwrite: true
