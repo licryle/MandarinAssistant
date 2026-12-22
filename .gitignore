@@ -51,3 +51,10 @@ implementation_plan.artifact.md
 /.artifacts/
 
 .config
+
+# Generated iOS build artifacts (local xcross runs write these relative to
+# subprojects; CI fetch script stages downloads here). Do not commit.
+/crossPlatform/iosApp/
+/googledrivebackup/iosApp/
+/iosApp/Frameworks/
+/iosApp/ios-artifacts/
