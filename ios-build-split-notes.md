@@ -207,3 +207,24 @@ Split the Kotlin Multiplatform / iOS build so that:
   `hskwidgetApp.swift` calls `FirebaseApp.configure()` unconditionally at launch.
 - Local `xcross swift build` remains blocked by the ld64.lld 21.1.8 chained-fixup/
   selref bug; `-no_fixup_chains` stays removed from pbxproj.
+- Validation of the cloud app (run 51000232300, commit 487e699b):
+  - CI succeeded end-to-end (14m59s), artifact `hskwidget-unsigned-debug-487e699b...`
+    (id 17522249361, ~135.6 MB zip).
+  - `scripts/fetch-ios-app.sh` needed a fix: the artifact is an outer zip
+    containing the `ditto` `.app.zip`; the script now unwraps the nested zip.
+  - The Xcode-built app (Debug) had Xcode 16+ debug-dylib layout:
+    `hskwidget` (72 KB launcher) + `hskwidget.debug.dylib` (99 MB) and
+    `HskFlashcardsWidgetExtension.debug.dylib` inside the appex.
+  - `xcross swift install` failed: "Bundle PlugIns/HskFlashcardsWidgetExtension.appex/
+    HskFlashcardsWidgetExtension.debug.dylib is invalid: unknown nested Mach-O code."
+  - Fix: add `ENABLE_DEBUG_DYLIB=NO` to the xcodebuild invocation so the app and
+    extensions are single-binary. Rebuilding via CI next.
+  - Binary check of the cloud dylib: `LC_DYLD_CHAINED_FIXUPS` and
+    `LC_DYLD_EXPORTS_TRIE` present (Apple's linker, no lld bug). Frameworks dir
+    has FirebaseAnalytics, GoogleAdsOnDeviceConversion, GoogleAppMeasurement,
+    GoogleAppMeasurementIdentitySupport. Both appex Bundles present. Launcher
+    rpaths include `@executable_path`, `@executable_path/Frameworks`, and a leaked
+    CI path `/Users/runner/work/.../PackageFrameworks` (harmless).
+  - Firebase `GoogleService-Info.plist` is still the 70-byte binary placeholder
+    (`CI_BUILD_PLACEHOLDER`); real plist is absent from this Linux host. Need the
+    user's real file before launch works.

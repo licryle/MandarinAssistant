@@ -116,7 +116,10 @@ The app build stages the framework into `iosApp/Frameworks`, sets
 `OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES` (skip the Gradle phase inside Xcode),
 `SKIP_CRASHLYTICS_UPLOAD=YES` (the Firebase plist is a placeholder), and
 `CODE_SIGNING_ALLOWED=NO` / `CODE_SIGNING_REQUIRED=NO` so no team or
-certificate is needed on the runner.
+certificate is needed on the runner. It also sets `ENABLE_DEBUG_DYLIB=NO`:
+Xcode 16+ otherwise puts Debug code into `hskwidget.debug.dylib` and
+`*.debug.dylib` inside extensions, which xcross's signer rejects as
+"unknown nested Mach-O code".
 
 Trigger and watch from the CLI:
 
@@ -179,6 +182,11 @@ the CI placeholder `GoogleService-Info.plist` with the real one. It looks for
 gitignored, so copy it from your macOS checkout or pass `--firebase-plist`.
 **The app calls `FirebaseApp.configure()` at launch; without the real plist it
 aborts.**
+
+The CI build sets `ENABLE_DEBUG_DYLIB=NO`, so `hskwidget.app` and the
+extensions contain single executables (no `*.debug.dylib`). xcross's in-process
+signer rejects debug dylibs as "unknown nested Mach-O code"; keep that setting
+off for any app artifact you intend to sign with xcross.
 
 Sign and install (the App Store Connect key is at
 `~/.config/xcross/appstoreconnect.json`; App Groups need

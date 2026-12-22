@@ -127,6 +127,9 @@ jobs:
           # The Gradle phase is skipped because the framework was already built
           # and staged in iosApp/Frameworks above. Crashlytics dSYM upload is
           # skipped because the Firebase plist is only a placeholder.
+          # ENABLE_DEBUG_DYLIB=NO keeps Debug app/extension code in the main
+          # binary; xcross's signer rejects Xcode 16's *.debug.dylib / __preview.dylib
+          # as "unknown nested Mach-O code".
           xcodebuild \
             -project iosApp/hskwidget.xcodeproj \
             -scheme hskwidget \
@@ -138,6 +141,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
+            ENABLE_DEBUG_DYLIB=NO \
             OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES \
             SKIP_CRASHLYTICS_UPLOAD=YES \
             build
