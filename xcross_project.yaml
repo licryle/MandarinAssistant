@@ -1,0 +1,12 @@
+# xcross configuration for building the iOS app on Linux from the CI-produced
+# crossPlatform framework artifact (see docs/ios-build-guide.md).
+swift:
+  project: iosApp/hskwidget.xcodeproj
+  scheme: hskwidget
+  product: hskwidget
+  # Staged by scripts/fetch-ios-artifact.sh:
+  #   iosApp/compose-resources/composeResources/fr.berliat.hskwidget
+  #   iosApp/compose-resources/composeResources/fr.berliat.hsktextviews
+  # Copied verbatim into the .app as compose-resources/...
+  resources:
+    - iosApp/compose-resources

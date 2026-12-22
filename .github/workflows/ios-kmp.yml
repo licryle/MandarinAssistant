@@ -74,6 +74,8 @@ jobs:
             :crossPlatform:compileKotlinIosArm64 \
             :crossPlatform:generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli \
             :crossPlatform:linkDebugFrameworkIosArm64 \
+            :crossPlatform:assembleIosArm64MainResources \
+            :hsktextviews:assembleIosArm64MainResources \
             --no-daemon \
             --console=plain
 
@@ -81,9 +83,13 @@ jobs:
         run: |
           test -d "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework"
           test -d "iosApp/KotlinMultiplatformLinkedPackage"
+          test -d "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget"
+          test -d "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
           du -sh \
             "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
-            "iosApp/KotlinMultiplatformLinkedPackage"
+            "iosApp/KotlinMultiplatformLinkedPackage" \
+            "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget" \
+            "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
 
       - name: Upload iOS framework artifact
         uses: actions/upload-artifact@v7
@@ -92,6 +98,8 @@ jobs:
           path: |
             crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework
             iosApp/KotlinMultiplatformLinkedPackage
+            crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget
+            hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews
           if-no-files-found: error
           retention-days: 30
           # Name is sha-based: re-running the same commit replaces the artifact
