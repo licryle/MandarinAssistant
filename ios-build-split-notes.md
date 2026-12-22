@@ -239,3 +239,27 @@ Split the Kotlin Multiplatform / iOS build so that:
   - App launches and works on device (syslog shows hskwidget running-active,
     no crash reports). `pymobiledevice3 developer dvt launch` may return a
     DeviceProcessControl error even though the app launches successfully.
+
+## Device tunnel operations (verified 2026-12-22)
+
+- The device tunnel is `pymobiledevice3 remote tunneld --protocol tcp` running
+  as root (sudo). Current backing processes: PIDs 54509/54511/54512 (started
+  déc.21). Do not kill without a replacement.
+- Live tunnel state is readable from the tunneld REST API:
+  `curl -s http://127.0.0.1:49151/` returns
+  `{"<udid>":[{"tunnel-address":…,"tunnel-port":…,"interface":"usbmux-…-USB"}]}`
+  (verified: `fd7a:9268:461e::1 55170` for `00008030-001C2CD0117B402E`).
+- `xcross tunnel` (sudo) automates mounter auto-mount + lockdown start-tunnel
+  and ensures tunneld runs; long-lived processes survive the command
+  (source: xcross `tunnel_command.dart`). `--wifi` variant for wireless pairing.
+- xcross device commands discover tunnels via `http://127.0.0.1:49151/`
+  (`TunnelDiscovery`) and, when the list is empty, request
+  `GET /start-tunnel?udid=…` on demand — so `xcross swift install` needs only
+  tunneld up, no manual tunnel step.
+- pymobiledevice3 CLI commands (`developer dvt launch`, `syslog live`,
+  `crash pull`) need explicit `--rsd <tunnel-address> <tunnel-port>` from the
+  REST API above.
+- Docs updated: `docs/ios-build-guide.md` gained a "Device tunnel" section and
+  concrete launch/verify commands; project skill added at
+  `.opencode/skills/ios-device-test/SKILL.md`. Release packaging is out of
+  scope here — separate project.

@@ -7,6 +7,10 @@ This repository splits the Kotlin Multiplatform / iOS build across two hosts:
 | **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation, and signing/installing an already-built `.app`. **No** iOS app linking (see the ld64.lld note below). |
 | **GitHub Actions `macos-latest`** | Builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker. Uploads both artifacts. |
 
+**Scope:** this guide covers debug testing on a physical device only. Release
+packaging and App Store upload are a separate project and are not documented
+here.
+
 ## Why the split
 
 `crossPlatform` and `googledrivebackup` declare SwiftPM dependencies
@@ -159,11 +163,61 @@ EOF on slow links) and installs:
 
 All three locations are gitignored.
 
+## Device tunnel (prerequisite for signing, install and debugging)
+
+Everything device-side — `xcross swift install`, `dvt launch`, `syslog`,
+`crash pull` — talks to the iPhone over an iOS 17+ **RemoteXPC tunnel** (RSD),
+which is created and served by `pymobiledevice3 remote tunneld` running as
+**root** on this host.
+
+### Check the tunnel
+
+The tunneld REST API on `127.0.0.1:49151` lists the live tunnels:
+
+```fish
+curl -s http://127.0.0.1:49151/
+# → {"00008030-001C2CD0117B402E":[{"tunnel-address":"fd7a:9268:461e::1",
+#    "tunnel-port":55170,"interface":"usbmux-…-USB", …}]}
+```
+
+If that returns JSON with your UDID, the tunnel is up — `tunnel-address` and
+`tunnel-port` are the `--rsd` values the pymobiledevice3 commands below need.
+
+### Start it if it is down
+
+Preferred, from the repo root (needs sudo; automates Developer Disk Image
+mount + `start-tunnel` + ensures `tunneld` is running, and leaves the
+long-lived tunnel processes running after it exits):
+
+```fish
+sudo xcross tunnel
+```
+
+Manual fallback — restart the REST daemon in the background:
+
+```fish
+sudo python3 -m pymobiledevice3 remote tunneld --protocol tcp &
+```
+
+`xcross swift install/run` do **not** need a manual tunnel step: they poll
+`http://127.0.0.1:49151/` and, when the tunnel list is empty, ask tunneld to
+create one on demand (`GET /start-tunnel?udid=…`). They only fail if tunneld
+itself is not running — i.e. the symptom is "waiting for RSD tunnel" forever.
+
+### Warning: do not kill the running tunneld
+
+The working tunnel on this host is backed by root `sudo … pymobiledevice3
+remote tunneld --protocol tcp` processes (check with
+`ps aux | grep tunneld`). Kill them only after starting a replacement
+(`sudo xcross tunnel` or the manual fallback above), and re-check
+`curl -s http://127.0.0.1:49151/` before the next install.
+
 ## Download, sign and install the unsigned app (device debug)
 
 This is the route that actually launches on a device. The `.app` is compiled on
 `macos-latest` with Apple's linker, then signed and installed locally with
-xcross. Use this instead of linking the app on Linux.
+xcross. Use this instead of linking the app on Linux. Signing/install needs
+the tunnel up (section above).
 
 ```fish
 # Find the newest run and its id
@@ -199,12 +253,23 @@ XCROSS_APP_GROUP=group.net.vertex8.hskwidgetassist2 \
   --udid 00008030-001C2CD0117B402E -v
 ```
 
-Launch and watch:
+Launch and watch (get the live `--rsd` values from the tunneld API first, see
+"Device tunnel" above):
 
 ```fish
+curl -s http://127.0.0.1:49151/   # → tunnel-address / tunnel-port for the UDID
+
 python3 -m pymobiledevice3 developer dvt launch \
-  --rsd <tunnel-host> <tunnel-port> \
+  --rsd fd7a:9268:461e::1 55170 \
   net.vertex8.hskwidgetassist --udid 00008030-001C2CD0117B402E
+
+# Verify it is really running — dvt launch can print a DeviceProcessControl
+# error even when the app launches fine, so never trust its exit status:
+python3 -m pymobiledevice3 developer dvt proclist \
+  --rsd fd7a:9268:461e::1 55170 --udid 00008030-001C2CD0117B402E | grep hskwidget
+
+# Live logs:
+python3 -m pymobiledevice3 syslog live --udid 00008030-001C2CD0117B402E
 
 # If it dies, pull the crash report
 python3 -m pymobiledevice3 crash pull /tmp/opencode/crashes \
