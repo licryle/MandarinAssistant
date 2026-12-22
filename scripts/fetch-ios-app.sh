@@ -151,6 +151,15 @@ rm -rf "$artifact_dir"
 mkdir -p "$artifact_dir"
 unzip -q "$zip_path" -d "$artifact_dir"
 
+# actions/upload-artifact wraps the uploaded file in its own zip, and the
+# workflow uploads hskwidget-unsigned-debug.app.zip (a ditto archive, used to
+# preserve symlinks and executable bits across macOS -> Linux). Unwrap it.
+nested_zip="$(find "$artifact_dir" -maxdepth 2 -type f -name '*.app.zip' -print -quit)"
+if [[ -n "$nested_zip" ]]; then
+  unzip -q "$nested_zip" -d "$artifact_dir"
+  rm -f "$nested_zip"
+fi
+
 app_path="$(find "$artifact_dir" -type d -name 'hskwidget.app' -print -quit)"
 if [[ -z "$app_path" ]]; then
   echo "Error: downloaded artifact does not contain hskwidget.app" >&2
