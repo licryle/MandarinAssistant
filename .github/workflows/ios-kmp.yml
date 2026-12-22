@@ -1,4 +1,4 @@
-name: iOS KMP Framework
+name: iOS KMP Framework and App
 
 on:
   workflow_dispatch:
@@ -17,8 +17,8 @@ env:
   XCODEPROJ_PATH: ${{ github.workspace }}/iosApp/hskwidget.xcodeproj
 
 jobs:
-  build-ios-framework:
-    name: Build crossPlatform iOS framework
+  build-ios:
+    name: Build iOS framework and unsigned app
     runs-on: macos-latest
     timeout-minutes: 120
 
@@ -51,6 +51,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-konan-
 
+      - name: Show Xcode version
+        run: xcodebuild -version
+
       - name: Create Firebase build placeholder
         run: |
           mkdir -p iosApp/hskwidget
@@ -65,10 +68,10 @@ jobs:
           </plist>
           PLIST
 
-      - name: Compile iOS ARM64 Kotlin
+      - name: Build KMP framework, resources and database
         run: |
           # google-services.json is gitignored and absent in CI; skip androidApp's
-          # config-time check since this job only builds the iOS framework.
+          # config-time check since this job only builds the iOS side.
           ./gradlew \
             -PskipAndroidGoogleServices \
             :crossPlatform:compileKotlinIosArm64 \
@@ -76,6 +79,7 @@ jobs:
             :crossPlatform:linkDebugFrameworkIosArm64 \
             :crossPlatform:assembleIosArm64MainResources \
             :hsktextviews:assembleIosArm64MainResources \
+            :crossPlatform:copyGeneratedDatabase \
             --no-daemon \
             --console=plain
 
@@ -85,11 +89,13 @@ jobs:
           test -d "iosApp/KotlinMultiplatformLinkedPackage"
           test -d "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget"
           test -d "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
+          test -f "iosApp/hskwidget/databases/Mandarin_Assistant.db"
           du -sh \
             "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
             "iosApp/KotlinMultiplatformLinkedPackage" \
             "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget" \
-            "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
+            "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews" \
+            "iosApp/hskwidget/databases/Mandarin_Assistant.db"
 
       - name: Upload iOS framework artifact
         uses: actions/upload-artifact@v7
@@ -104,4 +110,53 @@ jobs:
           retention-days: 30
           # Name is sha-based: re-running the same commit replaces the artifact
           # instead of failing on a name collision.
+          overwrite: true
+
+      - name: Stage framework for the app link
+        run: |
+          mkdir -p iosApp/Frameworks
+          rm -rf iosApp/Frameworks/crossPlatform.framework
+          cp -R \
+            "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
+            "iosApp/Frameworks/crossPlatform.framework"
+
+      - name: Build unsigned iOS app
+        run: |
+          # Apple's linker (unlike ld64.lld 21 on Linux) emits valid chained
+          # fixups, so the .app built here launches on device once signed.
+          # The Gradle phase is skipped because the framework was already built
+          # and staged in iosApp/Frameworks above. Crashlytics dSYM upload is
+          # skipped because the Firebase plist is only a placeholder.
+          xcodebuild \
+            -project iosApp/hskwidget.xcodeproj \
+            -scheme hskwidget \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-app \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES \
+            SKIP_CRASHLYTICS_UPLOAD=YES \
+            build
+
+      - name: Package unsigned app
+        run: |
+          app="build/ios-app/Build/Products/Debug-iphoneos/hskwidget.app"
+          test -d "$app"
+          test -x "$app/hskwidget"
+          # ditto preserves symlinks and executable bits, unlike a plain zip.
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$app" "build/hskwidget-unsigned-debug.app.zip"
+          ls -lh "build/hskwidget-unsigned-debug.app.zip"
+
+      - name: Upload unsigned iOS app artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hskwidget-unsigned-debug-${{ github.sha }}
+          path: build/hskwidget-unsigned-debug.app.zip
+          if-no-files-found: error
+          retention-days: 30
           overwrite: true

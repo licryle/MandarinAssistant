@@ -577,7 +577,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/hskwidget/GoogleService-Info.plist\"\n";
+			shellScript = "if [ \"$SKIP_CRASHLYTICS_UPLOAD\" = \"YES\" ]; then\n    echo \"Skipping Crashlytics dSYM upload (SKIP_CRASHLYTICS_UPLOAD=YES)\"\n    exit 0\nfi\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\" -gsp \"${SRCROOT}/hskwidget/GoogleService-Info.plist\"\n";
 		};
 		1CEC16DC303B219D00701AE3 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -698,6 +698,10 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Debug;
 		};
@@ -734,6 +738,10 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Release;
 		};
@@ -777,6 +785,10 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Debug;
 		};
@@ -820,6 +832,10 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Release;
 		};
@@ -992,6 +1008,10 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				XROS_DEPLOYMENT_TARGET = 2.5;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Debug;
 		};
@@ -1043,6 +1063,10 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				XROS_DEPLOYMENT_TARGET = 2.5;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Frameworks/SwiftPMHeaders",
+				);
 			};
 			name = Release;
 		};

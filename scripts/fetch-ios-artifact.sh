@@ -70,6 +70,16 @@ if ! command -v gh >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v curl >/dev/null 2>&1; then
+  echo "Error: curl is required but was not found on PATH." >&2
+  exit 1
+fi
+
+if ! command -v unzip >/dev/null 2>&1; then
+  echo "Error: unzip is required but was not found on PATH." >&2
+  exit 1
+fi
+
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Derive the repository slug from the 'origin' remote unless overridden.
@@ -97,11 +107,35 @@ package_dir="$ios_dir/KotlinMultiplatformLinkedPackage"
 
 mkdir -p "$artifact_dir" "$framework_dir"
 
-echo "Downloading iOS KMP artifact for workflow run $run_id from $repo ..."
-gh run download "$run_id" \
-  --repo "$repo" \
-  --pattern "crossPlatform-ios-arm64-debug-*" \
-  --dir "$artifact_dir"
+echo "Resolving iOS KMP artifact for workflow run $run_id from $repo ..."
+artifact_line="$(gh api "repos/$repo/actions/runs/$run_id/artifacts?per_page=100" \
+  --jq '.artifacts[] | select(.name | startswith("crossPlatform-ios-arm64-debug-")) | select(.expired | not) | "\(.id) \(.name)"' \
+  | head -n 1 || true)"
+
+if [[ -z "$artifact_line" ]]; then
+  echo "Error: no unexpired crossPlatform-ios-arm64-debug-* artifact found for run $run_id." >&2
+  exit 1
+fi
+
+artifact_id="${artifact_line%% *}"
+artifact_name="${artifact_line#* }"
+echo "Downloading artifact $artifact_name (id $artifact_id) ..."
+
+# Download the artifact zip directly with retries. `gh run download` can fail
+# with "unexpected EOF" on slow/flaky connections; curl retries cleanly.
+token="${GH_TOKEN:-${GITHUB_TOKEN:-$(gh auth token)}}"
+zip_path="$(mktemp "${TMPDIR:-/tmp}/ios-kmp-artifact.XXXXXX.zip")"
+trap 'rm -f "$zip_path"' EXIT
+
+curl -fL --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 20 \
+  -H "Authorization: Bearer $token" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$repo/actions/artifacts/$artifact_id/zip" \
+  -o "$zip_path"
+
+rm -rf "$artifact_dir"
+mkdir -p "$artifact_dir"
+unzip -q "$zip_path" -d "$artifact_dir"
 
 framework_path="$(find "$artifact_dir" -type d -name 'crossPlatform.framework' -print -quit)"
 package_path="$(find "$artifact_dir" -type d -name 'KotlinMultiplatformLinkedPackage' -print -quit)"

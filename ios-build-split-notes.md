@@ -152,3 +152,58 @@ Split the Kotlin Multiplatform / iOS build so that:
 - Plan file (`ios-build-split-plan.md`) refreshed: stale script-extraction "Key Mechanism" text
   replaced with the implemented runtime-`if` description; Steps 1–5 marked DONE; verification
   checklist updated (only "CI workflow first run" remains open until push).
+## Local xcross link crash investigation (2026-12-22)
+
+- Debug app launched on device crashes in `dyld4::PrebuiltObjC` (`strlen` via
+  `ObjCOptimizerImage::visitReferenceToObjCSelector`, before `main`).
+- `build/xcross-ios/hskwidget.app/hskwidget` had 123/2212 `__objc_selrefs` entries with
+  garbage value `0x710a63dfe078` (outside image; looks like a host pointer), all in a run
+  with no local `_OBJC_SELECTOR_REFERENCES_*` symbol after `0x1034e8688`.
+- Suspect flag confirmed: with `-no_fixup_chains` removed from the 6 target configs,
+  `xcross swift build --configuration debug` fails at `ld64.lld`:
+  `error: rebase target address 0x701137a71348 does not fit into chained fixup. Re-link with -no_fixup_chains`.
+  So `-no_fixup_chains` only silences an lld 21.1.8 link error while leaving bad selector
+  pointers in the output; macOS Xcode/linker never needed the flag.
+- Main app link is `swift_hskwidgetApp.o` + `libXcrossXcodeDeps.dylib` with Swift autolink
+  `-framework crossPlatform`; lld synthesizes ~363 `__objc_stubs` (`_objc_msgSend$...`).
+  `crossPlatform` archive contributes 1586 input selrefs; final section has 2212, so ~600
+  are synthesized/extra (likely lld ObjC stubs). xcross 2.3.2 source has known lld ObjC
+  stub/selref crashes (`docs/native-toolchain.md`, `ObjCFastStubRewriter`, changelog 1.4.1).
+- Hypothesis under test: full unsigned `.app` build on macOS CI via Apple `xcodebuild`
+  (CODE_SIGNING_ALLOWED=NO), then local xcross sign/install avoids lld 21 ObjC stub bug.
+- CI Firebase `GoogleService-Info.plist` is only a build placeholder resource; unrelated
+  to dyld/ObjC metadata.
+- Current state: `-no_fixup_chains` removed from `iosApp/hskwidget.xcodeproj/project.pbxproj`
+  (backup at `/tmp/opencode/project.pbxproj.bak` has old flags); local xcross link fails
+  until a client-side link fix or cloud-built app path is chosen.
+
+## Cloud unsigned-app build (implemented 2026-12-22)
+
+- User chose: compile the full `.app` on GitHub Actions `macos-latest` with
+  Apple's linker; sign/install only locally with xcross.
+- Workflow `.github/workflows/ios-kmp.yml` now:
+  - keeps the framework Gradle invocation and adds `:crossPlatform:copyGeneratedDatabase`
+    so `iosApp/hskwidget/databases/Mandarin_Assistant.db` exists for the app bundle;
+  - stages `crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework`
+    into `iosApp/Frameworks/` (already on `FRAMEWORK_SEARCH_PATHS` for the app and
+    widget extension);
+  - runs `xcodebuild -project iosApp/hskwidget.xcodeproj -scheme hskwidget
+    -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS'
+    -derivedDataPath build/ios-app CODE_SIGNING_ALLOWED=NO
+    CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+    OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES SKIP_CRASHLYTICS_UPLOAD=YES build`;
+  - `ditto -c -k --sequesterRsrc --keepParent` zips `hskwidget.app` (preserves
+    symlinks/modes across macOS→Linux) and uploads artifact
+    `hskwidget-unsigned-debug-<sha>`.
+- pbxproj Crashlytics Run Script now checks `SKIP_CRASHLYTICS_UPLOAD=YES` so the
+  placeholder plist does not trip the dSYM upload.
+- `scripts/fetch-ios-app.sh <run-id>` downloads the app artifact via curl with
+  retries, unzips to `iosApp/ios-artifacts/app/hskwidget.app`, restores executable
+  bits, and replaces the placeholder plist with the real
+  `iosApp/hskwidget/GoogleService-Info.plist` (auto-detected) or `--firebase-plist`.
+  Prints the `xcross swift install` command.
+- Firebase plist is gitignored and absent on this Linux host; the real one must be
+  copied from the macOS checkout (or passed) before signing, because
+  `hskwidgetApp.swift` calls `FirebaseApp.configure()` unconditionally at launch.
+- Local `xcross swift build` remains blocked by the ld64.lld 21.1.8 chained-fixup/
+  selref bug; `-no_fixup_chains` stays removed from pbxproj.

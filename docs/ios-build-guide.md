@@ -4,8 +4,8 @@ This repository splits the Kotlin Multiplatform / iOS build across two hosts:
 
 | Host | What it does |
 |------|--------------|
-| **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation. **No** iOS framework linking. |
-| **GitHub Actions `macos-latest`** | Builds `crossPlatform.framework` (with `googledrivebackup` exported) and the synthetic `KotlinMultiplatformLinkedPackage`, uploads them as an artifact. |
+| **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation, and signing/installing an already-built `.app`. **No** iOS app linking (see the ld64.lld note below). |
+| **GitHub Actions `macos-latest`** | Builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker. Uploads both artifacts. |
 
 ## Why the split
 
@@ -101,11 +101,22 @@ then runs:
 :crossPlatform:linkDebugFrameworkIosArm64
 :crossPlatform:assembleIosArm64MainResources
 :hsktextviews:assembleIosArm64MainResources
+:crossPlatform:copyGeneratedDatabase
 ```
 
-and uploads `crossPlatform-ios-arm64-debug-<sha>` (framework + package +
-compiled Compose resources for `fr.berliat.hskwidget` and
-`fr.berliat.hsktextviews`, 30-day retention).
+It then uploads two artifacts (both 30-day retention, sha-based names so a
+re-run replaces them):
+
+- `crossPlatform-ios-arm64-debug-<sha>` — the framework, the synthetic Swift
+  package, and the compiled Compose resources (for Linux consumption).
+- `hskwidget-unsigned-debug-<sha>` — a `ditto`-zipped, **unsigned**
+  `hskwidget.app` built with `xcodebuild` and Apple's linker.
+
+The app build stages the framework into `iosApp/Frameworks`, sets
+`OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES` (skip the Gradle phase inside Xcode),
+`SKIP_CRASHLYTICS_UPLOAD=YES` (the Firebase plist is a placeholder), and
+`CODE_SIGNING_ALLOWED=NO` / `CODE_SIGNING_REQUIRED=NO` so no team or
+certificate is needed on the runner.
 
 Trigger and watch from the CLI:
 
@@ -129,7 +140,8 @@ bash scripts/fetch-ios-artifact.sh <run-id>
 ```
 
 The script (bash, so it runs from fish without conversion) downloads the
-artifact with `gh run download` and installs:
+artifact with `curl` (with retries; `gh run download` can fail with unexpected
+EOF on slow links) and installs:
 
 - `iosApp/Frameworks/crossPlatform.framework` — the built framework
   (`googledrivebackup` is exported inside it; there is no separate framework
@@ -144,55 +156,80 @@ artifact with `gh run download` and installs:
 
 All three locations are gitignored.
 
-### Building the app on Linux with xcross
+## Download, sign and install the unsigned app (device debug)
 
-`iosApp/hskwidget.xcodeproj` has `FRAMEWORK_SEARCH_PATHS =
-$(SRCROOT)/Frameworks` on the `hskwidget` and
-`HskFlashcardsWidgetExtension` targets, so xcross finds the static
-`crossPlatform.framework` staged by the fetch script. SwiftPM dependencies
-(Firebase, GoogleSignIn, GoogleAPIClientForREST_Drive) are resolved from
-`KotlinMultiplatformLinkedPackage` and built/embedded by xcross; custom
-pbxproj Run Script phases are skipped (Compose resources are supplied through
-`xcross_project.yaml` instead).
+This is the route that actually launches on a device. The `.app` is compiled on
+`macos-latest` with Apple's linker, then signed and installed locally with
+xcross. Use this instead of linking the app on Linux.
 
-From the repo root:
+```fish
+# Find the newest run and its id
+gh run list --workflow ios-kmp.yml --limit 5
+
+# Download + stage the unsigned app; embed the real Firebase plist
+bash scripts/fetch-ios-app.sh <run-id> --udid 00008030-001C2CD0117B402E
+# optional: --firebase-plist /path/to/GoogleService-Info.plist
+#           --destination <dir>  --repo <owner/name>
+```
+
+The script downloads `hskwidget-unsigned-debug-<sha>`, unzips it to
+`iosApp/ios-artifacts/app/hskwidget.app`, restores executable bits, and replaces
+the CI placeholder `GoogleService-Info.plist` with the real one. It looks for
+`iosApp/hskwidget/GoogleService-Info.plist` automatically; that path is
+gitignored, so copy it from your macOS checkout or pass `--firebase-plist`.
+**The app calls `FirebaseApp.configure()` at launch; without the real plist it
+aborts.**
+
+Sign and install (the App Store Connect key is at
+`~/.config/xcross/appstoreconnect.json`; App Groups need
+`group.net.vertex8.hskwidgetassist2`):
+
+```fish
+XCROSS_APP_GROUP=group.net.vertex8.hskwidgetassist2 \
+  xcross swift install \
+  --app iosApp/ios-artifacts/app/hskwidget.app \
+  --udid 00008030-001C2CD0117B402E -v
+```
+
+Launch and watch:
+
+```fish
+python3 -m pymobiledevice3 developer dvt launch \
+  --rsd <tunnel-host> <tunnel-port> \
+  net.vertex8.hskwidgetassist --udid 00008030-001C2CD0117B402E
+
+# If it dies, pull the crash report
+python3 -m pymobiledevice3 crash pull /tmp/opencode/crashes \
+  --udid 00008030-001C2CD0117B402E -m 'hskwidget-.*'
+```
+
+### Why the app is not linked on Linux
+
+`ld64.lld` 21.1.8 fails on this link with:
+
+```
+ld64.lld: error: rebase target address 0x701137a71348 does not fit into chained fixup.
+             Re-link with -no_fixup_chains
+```
+
+Adding `-no_fixup_chains` makes the link succeed but writes 123 malformed
+`__objc_selrefs` entries (host-like addresses such as `0x710a63dfe078`). dyld
+then crashes before `main` in `dyld4::PrebuiltObjC` / `strlen` while walking
+selector references. Apple's linker on `macos-latest` emits valid chained
+fixups, so the cloud-built app avoids the bug entirely. Do not re-add
+`-no_fixup_chains` to `project.pbxproj`.
+
+The local xcross commands are still useful for **framework-only** checks and
+for inspecting the build, but `xcross swift build` of the app will hit the lld
+bug:
 
 ```fish
 source .direnv/flake-profile-a5d5b61aa8a61b7d9d765e1daf971a9a578f1cfa.rc
 export HOME=/home/licryle GRADLE_USER_HOME=/home/licryle/.gradle KONAN_DATA_DIR=/home/licryle/.konan
 
-# Preflight: project, scheme, toolchain, SDK
 xcross swift doctor
-
-# Debug build (produces the .app without signing)
-xcross swift build --configuration debug -v
+xcross swift build --configuration debug -v   # link fails on Linux; use CI for the app
 ```
-
-Signing (App Store Connect API key already stored at
-`~/.config/xcross/appstoreconnect.json`; development install needs a device):
-
-```fish
-xcross auth
-
-# App Store IPA (release only)
-xcross swift build --configuration release --ipa --export-method app-store
-
-# Or sign for a connected device
-xcross swift build --configuration debug --sign --udid <UDID>
-```
-
-Notes:
-
-- App Groups entitlements require the portal's App Group ID
-  (`group.net.vertex8.hskwidgetassist2`); with an App Store Connect key set
-  `XCROSS_APP_GROUP` (development team signing) or pass the appropriate
-  entitlement config. Crashlytics dSYM upload script phase is skipped.
-- The static `crossPlatform` archive links via the Clang module map; transitive
-  dynamic SPM frameworks (Firebase, GoogleSignIn) are built and embedded
-  automatically by xcross.
-- `xcross swift build` does not run Kotlin/Native compilers, so it avoids the
-  Linux-unsupported `swiftPMImport` cinterop. It consumes the CI-built
-  framework instead.
 
 ### Consuming the prebuilt framework in Xcode
 
@@ -209,7 +246,9 @@ instead:
 
 On a real macOS checkout you do **not** need any of this — the normal
 Xcode/SwiftPM linkage (Firebase, GoogleSignIn, GoogleAPIClientForREST_Drive)
-works unchanged.
+works unchanged. The Crashlytics dSYM phase now honours
+`SKIP_CRASHLYTICS_UPLOAD=YES`, which is what the CI app build sets (the
+placeholder plist is not a real Firebase project).
 
 ## Env compatibility (local ↔ CI)
 
