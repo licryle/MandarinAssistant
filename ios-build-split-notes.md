@@ -571,3 +571,14 @@ Diagnosis state:
 - Note: the new release workflow's `github.run_number` restarts at 1, so
   its first build code will be 78 + 1 = 79 (not yet used; existing builds
   are 69, 70, 74, 78, 88).
+
+## Removed signing-material smoke workflow (2026-12-23)
+
+- Deleted `.github/workflows/signing-smoke.yml` (the ubuntu secret validator
+  + macOS import-identity test). It existed to diagnose the p12 import
+  failures; the release workflow now imports the identity as its first
+  step, so bad signing material fails there in seconds on the real path,
+  and the macOS smoke job was mostly being cancelled on runner capacity.
+- Re-provisioning via `scripts/provision-apple-distribution.sh` still
+  gets the legacy 3DES/SHA1 p12 export; verify new material locally with
+  `openssl pkcs12 -info` before setting secrets.
