@@ -582,3 +582,12 @@ Diagnosis state:
 - Re-provisioning via `scripts/provision-apple-distribution.sh` still
   gets the legacy 3DES/SHA1 p12 export; verify new material locally with
   `openssl pkcs12 -info` before setting secrets.
+
+## Xcode 27 runner image (2026-12-23)
+
+- Switched both workflows from `runs-on: macos-latest` (macOS 26 arm64,
+  Xcode 26.6 / iOS 26.5 SDK) to `runs-on: xcode-27` (macOS 27, Xcode 27.1
+  default, iOS 27.x SDKs). This clears advisory 90725: from April 2027
+  App Store uploads must be built with the iOS 27 SDK (Xcode 27+).
+- Still to verify on the first run: Kotlin/Native link and Firebase/Swift
+  compilation under Xcode 27 on the new image.

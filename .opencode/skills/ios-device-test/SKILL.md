@@ -7,7 +7,7 @@ description: Use when testing or debugging the iOS app on a physical device ("iP
 
 The app is **never linked on Linux** (ld64.lld 21 chained-fixup bug — see
 `docs/ios-build-guide.md`). The `.app` is built unsigned on GitHub Actions
-`macos-latest`, downloaded here, signed and installed with xcross.
+`xcode-27` (macOS 27, Xcode 27), downloaded here, signed and installed with xcross.
 
 Facts: device "iPhone de Morgane", UDID `00008030-001C2CD0117B402E`, iOS
 17.5.1, USB. Bundle `net.vertex8.hskwidgetassist`. App Group

@@ -5,7 +5,7 @@ This repository splits the Kotlin Multiplatform / iOS build across two hosts:
 | Host | What it does |
 |------|--------------|
 | **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation, and signing/installing an already-built `.app`. **No** iOS app linking (see the ld64.lld note below). |
-| **GitHub Actions `macos-latest`** | Two workflows, each runnable manually from the Actions UI (`workflow_dispatch`). `.github/workflows/ios-debug.yml` ("iOS debug build") builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker, and uploads both artifacts. `.github/workflows/ios-release.yml` ("iOS TestFlight release", also on `v*` tags) builds the release app, signs it with the Apple Distribution identity and uploads the IPA to App Store Connect (see "Distribution" below). |
+| **GitHub Actions `xcode-27`** (macOS 27, Xcode 27) | Two workflows, each runnable manually from the Actions UI (`workflow_dispatch`). `.github/workflows/ios-debug.yml` ("iOS debug build") builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker, and uploads both artifacts. `.github/workflows/ios-release.yml` ("iOS TestFlight release", also on `v*` tags) builds the release app, signs it with the Apple Distribution identity and uploads the IPA to App Store Connect (see "Distribution" below). |
 
 **Scope:** the debug device-testing loop is the main subject; the App Store /
 TestFlight release pipeline is documented in "Distribution: App Store /
@@ -93,7 +93,7 @@ a `unshare -Ur -m` user-namespace sandbox that bind-mounts a `plutil`-augmented
 ## CI: build the iOS framework
 
 Workflow: `.github/workflows/ios-debug.yml` ("iOS debug build") —
-`macos-latest`, triggered by `workflow_dispatch` only (manual runs never
+`xcode-27` (macOS 27, Xcode 27.1 default), triggered by `workflow_dispatch` only (manual runs never
 upload to TestFlight), `concurrency` with `cancel-in-progress`.
 It checks out with `lfs: true` + submodules, decodes the real Firebase plist
 from the `FIREBASE_GOOGLE_SERVICE_PLIST` secret (the `verifyIosFirebase` gate
@@ -213,7 +213,7 @@ remote tunneld --protocol tcp` processes (check with
 ## Download, sign and install the unsigned app (device debug)
 
 This is the route that actually launches on a device. The `.app` is compiled on
-`macos-latest` with Apple's linker, then signed and installed locally with
+`xcode-27` with Apple's linker, then signed and installed locally with
 xcross. Use this instead of linking the app on Linux. Signing/install needs
 the tunnel up (section above).
 
@@ -287,7 +287,7 @@ ld64.lld: error: rebase target address 0x701137a71348 does not fit into chained 
 Adding `-no_fixup_chains` makes the link succeed but writes 123 malformed
 `__objc_selrefs` entries (host-like addresses such as `0x710a63dfe078`). dyld
 then crashes before `main` in `dyld4::PrebuiltObjC` / `strlen` while walking
-selector references. Apple's linker on `macos-latest` emits valid chained
+selector references. Apple's linker on `xcode-27` emits valid chained
 fixups, so the cloud-built app avoids the bug entirely. Do not re-add
 `-no_fixup_chains` to `project.pbxproj`.
 

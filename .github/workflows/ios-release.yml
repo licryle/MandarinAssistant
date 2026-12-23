@@ -19,7 +19,7 @@ env:
 jobs:
   build-ios-release:
     name: Build, sign and upload App Store release
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 120
     env:
       GITHUB_RUN_NUMBER: ${{ github.run_number }}
