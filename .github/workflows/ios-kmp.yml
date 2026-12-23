@@ -179,6 +179,45 @@ jobs:
           lfs: true
           submodules: recursive
 
+      # First, before the 40-minute build: a bad or unsupported signing
+      # payload (wrong password, corrupt p12, OpenSSL-3-modern format that
+      # macOS rejects) then fails in seconds instead of after all build
+      # work is done. The keychain and APPLE_SIGNING_IDENTITY persist for
+      # the rest of the job.
+      - name: Import Apple Distribution identity into temporary keychain
+        env:
+          APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_CERT_INTERMEDIATE: ${{ secrets.APPLE_CERT_INTERMEDIATE }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/ci-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$APPLE_DISTRIBUTION_P12" | base64 -D > "$RUNNER_TEMP/dist-cert.p12"
+          security import "$RUNNER_TEMP/dist-cert.p12" -k "$KEYCHAIN" \
+            -P "$APPLE_DISTRIBUTION_P12_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -A
+          # Without the partition list, codesign asks for key access and hangs
+          # headless (errSecInternalComponent / "User interaction is not
+          # allowed"). This is the most-missed step in CI signing setups.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          # WWDR intermediate so codesign can build a complete certificate chain.
+          printf '%s' "$APPLE_CERT_INTERMEDIATE" | base64 -D > "$RUNNER_TEMP/apple-intermediate.cer"
+          security import "$RUNNER_TEMP/apple-intermediate.cer" -k "$KEYCHAIN" -T /usr/bin/security
+          security list-keychains -d user -s "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/dist-cert.p12" "$RUNNER_TEMP/apple-intermediate.cer"
+          IDENTITY="$(security find-identity -v -p codesigning | grep 'Apple Distribution' | head -n1 | awk '{print $2}')"
+          if [ -z "$IDENTITY" ]; then
+            echo "No Apple Distribution identity found in keychain:" >&2
+            security find-identity -v -p codesigning >&2
+            exit 1
+          fi
+          echo "Signing identity: $IDENTITY"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -310,40 +349,6 @@ jobs:
           # Name is sha-based: re-running the same commit replaces the
           # artifact instead of failing on a name collision.
           overwrite: true
-
-      - name: Import Apple Distribution identity into temporary keychain
-        env:
-          APPLE_DISTRIBUTION_P12: ${{ secrets.APPLE_DISTRIBUTION_P12 }}
-          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
-          APPLE_CERT_INTERMEDIATE: ${{ secrets.APPLE_CERT_INTERMEDIATE }}
-        run: |
-          KEYCHAIN="$RUNNER_TEMP/ci-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(uuidgen)"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          printf '%s' "$APPLE_DISTRIBUTION_P12" | base64 -D > "$RUNNER_TEMP/dist-cert.p12"
-          security import "$RUNNER_TEMP/dist-cert.p12" -k "$KEYCHAIN" \
-            -P "$APPLE_DISTRIBUTION_P12_PASSWORD" \
-            -T /usr/bin/codesign -T /usr/bin/security -A
-          # Without the partition list, codesign asks for key access and hangs
-          # headless (errSecInternalComponent / "User interaction is not
-          # allowed"). This is the most-missed step in CI signing setups.
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          # WWDR intermediate so codesign can build a complete certificate chain.
-          printf '%s' "$APPLE_CERT_INTERMEDIATE" | base64 -D > "$RUNNER_TEMP/apple-intermediate.cer"
-          security import "$RUNNER_TEMP/apple-intermediate.cer" -k "$KEYCHAIN" -T /usr/bin/security
-          security list-keychains -d user -s "$KEYCHAIN"
-          security default-keychain -s "$KEYCHAIN"
-          rm -f "$RUNNER_TEMP/dist-cert.p12" "$RUNNER_TEMP/apple-intermediate.cer"
-          IDENTITY="$(security find-identity -v -p codesigning | grep 'Apple Distribution' | head -n1 | awk '{print $2}')"
-          if [ -z "$IDENTITY" ]; then
-            echo "No Apple Distribution identity found in keychain:" >&2
-            security find-identity -v -p codesigning >&2
-            exit 1
-          fi
-          echo "Signing identity: $IDENTITY"
-          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
 
       - name: Sign release app and extensions
         env:
