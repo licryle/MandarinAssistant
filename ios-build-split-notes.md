@@ -508,3 +508,47 @@ Diagnosis state:
 - Next: smoke run to confirm the macOS `security import` job passes with
   the legacy-format p12, then the release run (expected
   `CFBundleVersion = 78 + run_number`).
+
+## Fast-fail restructure: import hoisted above the build (2026-12-23)
+
+- Smoke run 51139811366: `verify-secrets` passed (the new format guard
+  confirms the legacy 3DES/SHA1 p12), but the macOS `import-identity` job
+  was cancelled on runner capacity AGAIN (3rd such cancellation today;
+  ubuntu is unaffected). The smoke's macOS job has never actually run.
+- Rather than burn another 40-minute release run on a possible import
+  failure, the release workflow was restructured: the "Import Apple
+  Distribution identity into temporary keychain" step now runs FIRST,
+  right after checkout (it only needs secrets + the system `security`
+  tool). A wrong password / corrupt p12 / macOS-incompatible format now
+  fails in seconds instead of after all build work. The keychain and
+  `APPLE_SIGNING_IDENTITY` persist for the rest of the job; the
+  end-of-job cleanup step is unchanged. Committed as 92c808af.
+- Release run 51253587041 (commit 92c808af) is in flight: its first step
+  IS the `security import` test, so the legacy-format fix gets its
+  definitive verdict as soon as a runner is acquired. Expected
+  `CFBundleVersion = 78 + run_number`.
+
+## Distribution pipeline green end-to-end (2026-12-23)
+
+- Release run 51253587041 succeeded end-to-end: the hoisted
+  "Import Apple Distribution identity" step passed on macOS — the
+  legacy-format p12 re-export is confirmed as the fix (the same material
+  in modern OpenSSL-3 format had failed twice with the misleading
+  "wrong password?"). Then: build with `CFBundleVersion = 88` (base 78
+  + run 10, via the `CURRENT_PROJECT_VERSION` command-line override),
+  unsigned artifact uploaded, manual codesign of app + both extensions
+  (identity `73E3D107B1C71147C39BD10A8911667E517FB5A6` = key id of cert
+  `3582V5TT3V`), IPA packaged, and `altool --upload-app`:
+  "UPLOAD SUCCEEDED with no errors, 1 warning" (delivery UUID
+  `948c4716-c05e-4d83-be81-29234b6f3f9d`, ~128 MB).
+- The single warning is advisory 90725: built with the iOS 26.5 SDK;
+  from April 2027 uploads require the iOS 27 SDK (Xcode 27+). Not
+  blocking today — runner Xcode 26.6 is the current latest.
+- ASC API confirms build 88 for app `6801617407` with
+  `processingState = VALID`, uploaded 2026-12-23T05:46:52Z. It is
+  available in TestFlight.
+- The parallel debug job (`build-ios`) was cancelled on macOS runner
+  capacity (the recurring flake today), so the run's overall conclusion
+  shows "failure" even though the release job is green. Distribution is
+  unaffected; re-trigger the workflow if the unsigned debug artifact is
+  needed.
