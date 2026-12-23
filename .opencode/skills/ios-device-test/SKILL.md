@@ -31,9 +31,10 @@ Facts: device "iPhone de Morgane", UDID `00008030-001C2CD0117B402E`, iOS
    If a run is cancelled while queued with no steps executed, just re-dispatch.
    Debug the failure with `gh run view <run-id> --log` if the build itself fails.
 
-3. **Download + stage the unsigned app** (embeds the real Firebase plist from
-   `iosApp/hskwidget/GoogleService-Info.plist`, gitignored — the app calls
-   `FirebaseApp.configure()` at launch and **aborts without it**):
+3. **Download + stage the unsigned app** (CI embeds the real Firebase plist
+   from the `FIREBASE_GOOGLE_SERVICE_PLIST` secret; a local
+   `iosApp/hskwidget/GoogleService-Info.plist` overrides it — the app calls
+   `FirebaseApp.configure()` at launch and **aborts without a real plist**):
 
    ```sh
    bash scripts/fetch-ios-app.sh <run-id> --udid 00008030-001C2CD0117B402E

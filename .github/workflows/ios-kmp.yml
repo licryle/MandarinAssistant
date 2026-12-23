@@ -54,19 +54,19 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Create Firebase build placeholder
+      - name: Install real Firebase plist
+        env:
+          FIREBASE_GOOGLE_SERVICE_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_PLIST }}
         run: |
+          # hskwidgetApp.swift calls FirebaseApp.configure() unconditionally,
+          # so even the device-testing debug build needs the real plist.
+          # Stored base64-encoded; macOS runners decode with BSD base64 -D.
+          # The project uses PBXFileSystemSynchronizedRootGroup, so the file
+          # under iosApp/hskwidget/ is picked up automatically and Xcode's
+          # CopyPlistFile step embeds it as binary1.
           mkdir -p iosApp/hskwidget
-          cat > iosApp/hskwidget/GoogleService-Info.plist <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CI_BUILD_PLACEHOLDER</key>
-            <true/>
-          </dict>
-          </plist>
-          PLIST
+          printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -D > iosApp/hskwidget/GoogleService-Info.plist
+          plutil -lint iosApp/hskwidget/GoogleService-Info.plist
 
       - name: Build KMP framework, resources and database
         run: |
@@ -126,7 +126,8 @@ jobs:
           # fixups, so the .app built here launches on device once signed.
           # The Gradle phase is skipped because the framework was already built
           # and staged in iosApp/Frameworks above. Crashlytics dSYM upload is
-          # skipped because the Firebase plist is only a placeholder.
+          # skipped in CI (SKIP_CRASHLYTICS_UPLOAD=YES) so debug builds do not
+          # push dSYMs to the real Firebase project.
           # ENABLE_DEBUG_DYLIB=NO keeps Debug app/extension code in the main
           # binary; xcross's signer rejects Xcode 16's *.debug.dylib / __preview.dylib
           # as "unknown nested Mach-O code".
@@ -247,12 +248,12 @@ jobs:
         env:
           FIREBASE_GOOGLE_SERVICE_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_PLIST }}
         run: |
-          # The debug job embeds a placeholder plist; App Store builds need the
-          # real one because hskwidgetApp.swift calls FirebaseApp.configure()
-          # unconditionally. Stored base64-encoded; macOS runners decode with
-          # BSD base64 -D. The project uses PBXFileSystemSynchronizedRootGroup,
-          # so the file under iosApp/hskwidget/ is picked up automatically and
-          # Xcode's CopyPlistFile step embeds it as binary1.
+          # hskwidgetApp.swift calls FirebaseApp.configure() unconditionally,
+          # so every build needs the real plist. Stored base64-encoded; macOS
+          # runners decode with BSD base64 -D. The project uses
+          # PBXFileSystemSynchronizedRootGroup, so the file under
+          # iosApp/hskwidget/ is picked up automatically and Xcode's
+          # CopyPlistFile step embeds it as binary1.
           mkdir -p iosApp/hskwidget
           printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -D > iosApp/hskwidget/GoogleService-Info.plist
           plutil -lint iosApp/hskwidget/GoogleService-Info.plist

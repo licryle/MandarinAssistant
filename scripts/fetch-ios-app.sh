@@ -16,12 +16,13 @@ The app is unsigned. Sign and install it locally with xcross, for example:
     xcross swift install --app iosApp/ios-artifacts/app/hskwidget.app \
     --udid <device-udid> -v
 
-Firebase: the CI build embeds a placeholder GoogleService-Info.plist so the
-build can run without secrets. The app calls FirebaseApp.configure() at
-launch, so before signing you must put the real plist into the bundle. Pass it
-with --firebase-plist, or place it at iosApp/hskwidget/GoogleService-Info.plist
-and it is picked up automatically. The script replaces the placeholder in the
-downloaded .app; it never modifies the source tree.
+Firebase: CI embeds the real GoogleService-Info.plist from the
+FIREBASE_GOOGLE_SERVICE_PLIST repo secret, so the downloaded app is ready to
+launch. To override it (e.g. for another Firebase project), pass
+--firebase-plist, or place the file at
+iosApp/hskwidget/GoogleService-Info.plist and it is picked up automatically.
+The script replaces the plist in the downloaded .app; it never modifies the
+source tree.
 
 Options:
   --destination <dir>        Base directory (defaults to <repo>/iosApp)
@@ -177,7 +178,8 @@ find "$app_path" -type f \( -name '*.appex' -o -path '*/Frameworks/*.framework/*
   -exec chmod +x {} + 2>/dev/null || true
 find "$app_path" -maxdepth 2 -type f -path '*/PlugIns/*.appex/*' -exec chmod +x {} + 2>/dev/null || true
 
-# Embed the real Firebase configuration, replacing the CI placeholder.
+# Optionally override the Firebase configuration that CI embedded from the
+# FIREBASE_GOOGLE_SERVICE_PLIST secret.
 if [[ -z "$firebase_plist" && -f "$repo_root/iosApp/hskwidget/GoogleService-Info.plist" ]]; then
   firebase_plist="$repo_root/iosApp/hskwidget/GoogleService-Info.plist"
 fi
@@ -188,12 +190,9 @@ if [[ -n "$firebase_plist" ]]; then
     exit 1
   fi
   cp "$firebase_plist" "$app_path/GoogleService-Info.plist"
-  echo "Embedded Firebase configuration from $firebase_plist"
+  echo "Embedded Firebase configuration from $firebase_plist (overrides CI plist)"
 else
-  echo "WARNING: no real GoogleService-Info.plist was provided." >&2
-  echo "         The bundle still has the CI placeholder and FirebaseApp.configure()" >&2
-  echo "         will abort at launch. Re-run with --firebase-plist <path> or put the" >&2
-  echo "         real file at iosApp/hskwidget/GoogleService-Info.plist." >&2
+  echo "Using the Firebase configuration embedded by the CI build."
 fi
 
 echo "Unsigned iOS app installed:"

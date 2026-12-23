@@ -94,10 +94,10 @@ a `unshare -Ur -m` user-namespace sandbox that bind-mounts a `plutil`-augmented
 
 Workflow: `.github/workflows/ios-kmp.yml` — `macos-latest`, triggered by
 `workflow_dispatch` and `v*` tags, `concurrency` with `cancel-in-progress`.
-It checks out with `lfs: true` + submodules, stubs the Firebase plist (the
-`verifyIosFirebase` gate requires it), sets `XCODEPROJ_PATH` so the synthetic
-Swift package is generated into `iosApp/KotlinMultiplatformLinkedPackage`,
-then runs:
+It checks out with `lfs: true` + submodules, decodes the real Firebase plist
+from the `FIREBASE_GOOGLE_SERVICE_PLIST` secret (the `verifyIosFirebase` gate
+requires it), sets `XCODEPROJ_PATH` so the synthetic Swift package is generated
+into `iosApp/KotlinMultiplatformLinkedPackage`, then runs:
 
 ```
 :crossPlatform:compileKotlinIosArm64
@@ -118,7 +118,7 @@ re-run replaces them):
 
 The app build stages the framework into `iosApp/Frameworks`, sets
 `OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES` (skip the Gradle phase inside Xcode),
-`SKIP_CRASHLYTICS_UPLOAD=YES` (the Firebase plist is a placeholder), and
+`SKIP_CRASHLYTICS_UPLOAD=YES` (CI never uploads dSYMs), and
 `CODE_SIGNING_ALLOWED=NO` / `CODE_SIGNING_REQUIRED=NO` so no team or
 certificate is needed on the runner. It also sets `ENABLE_DEBUG_DYLIB=NO`:
 Xcode 16+ otherwise puts Debug code into `hskwidget.debug.dylib` and
@@ -223,18 +223,19 @@ the tunnel up (section above).
 # Find the newest run and its id
 gh run list --workflow ios-kmp.yml --limit 5
 
-# Download + stage the unsigned app; embed the real Firebase plist
+# Download + stage the unsigned app (CI embeds the real Firebase plist)
 bash scripts/fetch-ios-app.sh <run-id> --udid 00008030-001C2CD0117B402E
 # optional: --firebase-plist /path/to/GoogleService-Info.plist
 #           --destination <dir>  --repo <owner/name>
 ```
 
 The script downloads `hskwidget-unsigned-debug-<sha>`, unzips it to
-`iosApp/ios-artifacts/app/hskwidget.app`, restores executable bits, and replaces
-the CI placeholder `GoogleService-Info.plist` with the real one. It looks for
-`iosApp/hskwidget/GoogleService-Info.plist` automatically; that path is
-gitignored, so copy it from your macOS checkout or pass `--firebase-plist`.
-**The app calls `FirebaseApp.configure()` at launch; without the real plist it
+`iosApp/ios-artifacts/app/hskwidget.app`, and restores executable bits. CI
+decodes the real `GoogleService-Info.plist` from the
+`FIREBASE_GOOGLE_SERVICE_PLIST` secret, so the bundle is ready to launch; if
+`iosApp/hskwidget/GoogleService-Info.plist` exists locally (gitignored) or
+`--firebase-plist` is passed, the script overrides the embedded plist with it.
+**The app calls `FirebaseApp.configure()` at launch; without a real plist it
 aborts.**
 
 The CI build sets `ENABLE_DEBUG_DYLIB=NO`, so `hskwidget.app` and the
@@ -319,9 +320,9 @@ instead:
 
 On a real macOS checkout you do **not** need any of this — the normal
 Xcode/SwiftPM linkage (Firebase, GoogleSignIn, GoogleAPIClientForREST_Drive)
-works unchanged. The Crashlytics dSYM phase now honours
-`SKIP_CRASHLYTICS_UPLOAD=YES`, which is what the CI app build sets (the
-placeholder plist is not a real Firebase project).
+works unchanged. The Crashlytics dSYM phase honours
+`SKIP_CRASHLYTICS_UPLOAD=YES`, which is what both CI app builds set so CI
+never uploads dSYMs.
 
 ## Distribution: App Store / TestFlight
 
@@ -371,7 +372,7 @@ app-group sharing with the widget and the share extension.
 1. Decode `FIREBASE_GOOGLE_SERVICE_PLIST` into
    `iosApp/hskwidget/GoogleService-Info.plist` (base64; BSD `base64 -D` on
    the macOS runner). The app calls `FirebaseApp.configure()` unconditionally,
-   so the debug job's placeholder plist cannot ship. The project's
+   so both the debug and release jobs embed the real plist. The project's
    `PBXFileSystemSynchronizedRootGroup` picks the file up automatically and
    Xcode's `CopyPlistFile` step embeds it as binary — no pbxproj edit needed.
 2. Gradle: the debug job's task list with
