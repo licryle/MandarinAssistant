@@ -5,7 +5,7 @@ This repository splits the Kotlin Multiplatform / iOS build across two hosts:
 | Host | What it does |
 |------|--------------|
 | **Linux (NixOS, this machine)** | Fast local feedback: unit tests, pure-Kotlin module compilation, klib cross-compilation, and signing/installing an already-built `.app`. **No** iOS app linking (see the ld64.lld note below). |
-| **GitHub Actions `macos-latest`** | Two jobs in one workflow. `build-ios` (debug) builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker, and uploads both artifacts. `build-ios-release` additionally signs the release app with the Apple Distribution identity and uploads the IPA to App Store Connect (see "Distribution" below). |
+| **GitHub Actions `macos-latest`** | Two workflows, each runnable manually from the Actions UI (`workflow_dispatch`). `.github/workflows/ios-debug.yml` ("iOS debug build") builds `crossPlatform.framework` (with `googledrivebackup` exported), the synthetic `KotlinMultiplatformLinkedPackage`, and a complete **unsigned** `hskwidget.app` with Apple's linker, and uploads both artifacts. `.github/workflows/ios-release.yml` ("iOS TestFlight release", also on `v*` tags) builds the release app, signs it with the Apple Distribution identity and uploads the IPA to App Store Connect (see "Distribution" below). |
 
 **Scope:** the debug device-testing loop is the main subject; the App Store /
 TestFlight release pipeline is documented in "Distribution: App Store /
@@ -92,8 +92,9 @@ a `unshare -Ur -m` user-namespace sandbox that bind-mounts a `plutil`-augmented
 
 ## CI: build the iOS framework
 
-Workflow: `.github/workflows/ios-kmp.yml` — `macos-latest`, triggered by
-`workflow_dispatch` and `v*` tags, `concurrency` with `cancel-in-progress`.
+Workflow: `.github/workflows/ios-debug.yml` ("iOS debug build") —
+`macos-latest`, triggered by `workflow_dispatch` only (manual runs never
+upload to TestFlight), `concurrency` with `cancel-in-progress`.
 It checks out with `lfs: true` + submodules, decodes the real Firebase plist
 from the `FIREBASE_GOOGLE_SERVICE_PLIST` secret (the `verifyIosFirebase` gate
 requires it), sets `XCODEPROJ_PATH` so the synthetic Swift package is generated
@@ -128,13 +129,10 @@ Xcode 16+ otherwise puts Debug code into `hskwidget.debug.dylib` and
 Trigger and watch from the CLI:
 
 ```fish
-# Dispatch on the current branch
-gh workflow run ios-kmp.yml
+# Dispatch on the current branch (or Actions -> "iOS debug build" -> Run workflow)
+gh workflow run ios-debug.yml
 
-# Or push a v* tag to build automatically
-# git tag v0.x.y ; git push origin v0.x.y
-
-gh run list --workflow ios-kmp.yml
+gh run list --workflow ios-debug.yml
 gh run watch            # follows the newest run
 gh run view <run-id> --log
 ```
@@ -221,7 +219,7 @@ the tunnel up (section above).
 
 ```fish
 # Find the newest run and its id
-gh run list --workflow ios-kmp.yml --limit 5
+gh run list --workflow ios-debug.yml --limit 5
 
 # Download + stage the unsigned app (CI embeds the real Firebase plist)
 bash scripts/fetch-ios-app.sh <run-id> --udid 00008030-001C2CD0117B402E
@@ -326,14 +324,23 @@ never uploads dSYMs.
 
 ## Distribution: App Store / TestFlight
 
-The same workflow carries a second job, `build-ios-release` ("Build, sign and
-upload App Store release"), triggered by the same `workflow_dispatch` / `v*`
-events. One job on one runner: build → package the unsigned app as an
-artifact → sign in place → package the IPA → upload. The unsigned artifact is
+Separate workflow: `.github/workflows/ios-release.yml` ("iOS TestFlight
+release", job `build-ios-release` "Build, sign and upload App Store release"),
+triggered by `workflow_dispatch` and `v*` tags. One job on one runner: build →
+package the unsigned app as an artifact → sign in place → package the IPA →
+upload. The unsigned artifact is
 captured *before* in-place signing, so a signing failure never loses the
 build, and because the repo is public only the **unsigned** `.app` zip is
 published (`hskwidget-unsigned-release-<sha>`); the signed IPA stays inside
 the job for `altool`.
+
+Trigger the release from the CLI (or Actions → "iOS TestFlight release" → Run
+workflow):
+
+```fish
+gh workflow run ios-release.yml
+# or push a tag: git tag v0.x.y ; git push origin v0.x.y
+```
 
 Why manual `codesign` instead of `xcodebuild -exportArchive` or xcross:
 

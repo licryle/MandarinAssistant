@@ -552,3 +552,22 @@ Diagnosis state:
   shows "failure" even though the release job is green. Distribution is
   unaffected; re-trigger the workflow if the unsigned debug artifact is
   needed.
+
+## Workflow split + debug builds use the real Firebase plist (2026-12-23)
+
+- Debug and release are now two independent workflows, each runnable from
+  the Actions UI (`workflow_dispatch`):
+  `.github/workflows/ios-debug.yml` ("iOS debug build", manual only) and
+  `.github/workflows/ios-release.yml` ("iOS TestFlight release", manual +
+  `v*` tags). Previously one workflow ran both jobs on every trigger, so
+  a debug build always also uploaded to TestFlight. Separate concurrency
+  groups (`ios-debug-*` / `ios-release-*`) so one no longer cancels the
+  other. Cache hashFiles keys reference each workflow file.
+- The debug job now decodes the real `FIREBASE_GOOGLE_SERVICE_PLIST` secret
+  instead of writing a placeholder, because hskwidgetApp.swift calls
+  FirebaseApp.configure() unconditionally; `fetch-ios-app.sh` still allows
+  a local `--firebase-plist` override. Crashlytics dSYM upload stays off
+  in CI (`SKIP_CRASHLYTICS_UPLOAD=YES`).
+- Note: the new release workflow's `github.run_number` restarts at 1, so
+  its first build code will be 78 + 1 = 79 (not yet used; existing builds
+  are 69, 70, 74, 78, 88).

@@ -24,7 +24,7 @@ Facts: device "iPhone de Morgane", UDID `00008030-001C2CD0117B402E`, iOS
 2. **Trigger the CI build** (macOS runner, queue ~10-15 min, build ~15 min):
 
    ```sh
-   gh workflow run ios-kmp.yml
+   gh workflow run ios-debug.yml
    gh run watch
    ```
 

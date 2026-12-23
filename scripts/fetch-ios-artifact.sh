@@ -6,7 +6,7 @@ usage() {
 Usage: scripts/fetch-ios-artifact.sh <workflow-run-id> [options]
 
 Downloads the crossPlatform iOS ARM64 framework artifact built by
-.github/workflows/ios-kmp.yml and installs it under iosApp/:
+.github/workflows/ios-debug.yml and installs it under iosApp/:
 
   iosApp/Frameworks/crossPlatform.framework        (framework binary)
   iosApp/KotlinMultiplatformLinkedPackage/         (synthetic Swift package)
@@ -26,7 +26,7 @@ The script is intentionally bash-based so it can be invoked from fish:
   bash scripts/fetch-ios-artifact.sh <run-id>
 
 Find the workflow run id with:
-  gh run list --workflow ios-kmp.yml --repo <owner/name>
+  gh run list --workflow ios-debug.yml --repo <owner/name>
 USAGE
 }
 
@@ -176,7 +176,7 @@ install_resource_package() {
       found="$local_fallback"
     else
       echo "Error: artifact does not contain $package resources." >&2
-      echo "       Re-run the ios-kmp.yml workflow or run:" >&2
+      echo "       Re-run the ios-debug.yml workflow or run:" >&2
       echo "       ./gradlew -PskipAndroidGoogleServices :crossPlatform:assembleIosArm64MainResources :hsktextviews:assembleIosArm64MainResources" >&2
       exit 1
     fi

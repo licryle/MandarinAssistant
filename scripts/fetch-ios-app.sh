@@ -5,7 +5,7 @@ usage() {
   cat >&2 <<'USAGE'
 Usage: scripts/fetch-ios-app.sh <workflow-run-id> [options]
 
-Downloads the unsigned hskwidget.app built by .github/workflows/ios-kmp.yml
+Downloads the unsigned hskwidget.app built by .github/workflows/ios-debug.yml
 on a macOS runner (Apple's linker, valid chained fixups) and stages it under:
 
   iosApp/ios-artifacts/app/hskwidget.app
@@ -32,7 +32,7 @@ Options:
   -h, --help                 Show this help
 
 Find the workflow run id with:
-  gh run list --workflow ios-kmp.yml --repo <owner/name>
+  gh run list --workflow ios-debug.yml --repo <owner/name>
 USAGE
 }
 
@@ -128,7 +128,7 @@ artifact_line="$(gh api "repos/$repo/actions/runs/$run_id/artifacts?per_page=100
 
 if [[ -z "$artifact_line" ]]; then
   echo "Error: no unexpired hskwidget-unsigned-debug-* artifact found for run $run_id." >&2
-  echo "       Make sure the ios-kmp.yml run reached the 'Upload unsigned iOS app artifact' step." >&2
+  echo "       Make sure the ios-debug.yml run reached the 'Upload unsigned iOS app artifact' step." >&2
   exit 1
 fi
 

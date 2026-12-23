@@ -1,4 +1,4 @@
-name: iOS KMP Framework and App
+name: iOS TestFlight release
 
 on:
   workflow_dispatch:
@@ -10,162 +10,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-kmp-${{ github.ref }}
+  group: ios-release-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   XCODEPROJ_PATH: ${{ github.workspace }}/iosApp/hskwidget.xcodeproj
 
 jobs:
-  build-ios:
-    name: Build iOS framework and unsigned app
-    runs-on: macos-latest
-    timeout-minutes: 120
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          lfs: true
-          submodules: recursive
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          add-job-summary: never
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Cache Kotlin/Native dependencies
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.konan
-            ~/.konan/dependencies
-          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ios-kmp.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-konan-
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install real Firebase plist
-        env:
-          FIREBASE_GOOGLE_SERVICE_PLIST: ${{ secrets.FIREBASE_GOOGLE_SERVICE_PLIST }}
-        run: |
-          # hskwidgetApp.swift calls FirebaseApp.configure() unconditionally,
-          # so even the device-testing debug build needs the real plist.
-          # Stored base64-encoded; macOS runners decode with BSD base64 -D.
-          # The project uses PBXFileSystemSynchronizedRootGroup, so the file
-          # under iosApp/hskwidget/ is picked up automatically and Xcode's
-          # CopyPlistFile step embeds it as binary1.
-          mkdir -p iosApp/hskwidget
-          printf '%s' "$FIREBASE_GOOGLE_SERVICE_PLIST" | base64 -D > iosApp/hskwidget/GoogleService-Info.plist
-          plutil -lint iosApp/hskwidget/GoogleService-Info.plist
-
-      - name: Build KMP framework, resources and database
-        run: |
-          # google-services.json is gitignored and absent in CI; skip androidApp's
-          # config-time check since this job only builds the iOS side.
-          ./gradlew \
-            -PskipAndroidGoogleServices \
-            :crossPlatform:compileKotlinIosArm64 \
-            :crossPlatform:generateSyntheticLinkageSwiftPMImportProjectForLinkageForCli \
-            :crossPlatform:linkDebugFrameworkIosArm64 \
-            :crossPlatform:assembleIosArm64MainResources \
-            :hsktextviews:assembleIosArm64MainResources \
-            :crossPlatform:copyGeneratedDatabase \
-            --no-daemon \
-            --console=plain
-
-      - name: Verify framework artifact
-        run: |
-          test -d "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework"
-          test -d "iosApp/KotlinMultiplatformLinkedPackage"
-          test -d "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget"
-          test -d "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews"
-          test -f "iosApp/hskwidget/databases/Mandarin_Assistant.db"
-          du -sh \
-            "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
-            "iosApp/KotlinMultiplatformLinkedPackage" \
-            "crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget" \
-            "hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews" \
-            "iosApp/hskwidget/databases/Mandarin_Assistant.db"
-
-      - name: Upload iOS framework artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: crossPlatform-ios-arm64-debug-${{ github.sha }}
-          path: |
-            crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework
-            iosApp/KotlinMultiplatformLinkedPackage
-            crossPlatform/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hskwidget
-            hsktextviews/build/generated/compose/resourceGenerator/assembledResources/iosArm64Main/composeResources/fr.berliat.hsktextviews
-          if-no-files-found: error
-          retention-days: 30
-          # Name is sha-based: re-running the same commit replaces the artifact
-          # instead of failing on a name collision.
-          overwrite: true
-
-      - name: Stage framework for the app link
-        run: |
-          mkdir -p iosApp/Frameworks
-          rm -rf iosApp/Frameworks/crossPlatform.framework
-          cp -R \
-            "crossPlatform/build/bin/iosArm64/debugFramework/crossPlatform.framework" \
-            "iosApp/Frameworks/crossPlatform.framework"
-
-      - name: Build unsigned iOS app
-        run: |
-          # Apple's linker (unlike ld64.lld 21 on Linux) emits valid chained
-          # fixups, so the .app built here launches on device once signed.
-          # The Gradle phase is skipped because the framework was already built
-          # and staged in iosApp/Frameworks above. Crashlytics dSYM upload is
-          # skipped in CI (SKIP_CRASHLYTICS_UPLOAD=YES) so debug builds do not
-          # push dSYMs to the real Firebase project.
-          # ENABLE_DEBUG_DYLIB=NO keeps Debug app/extension code in the main
-          # binary; xcross's signer rejects Xcode 16's *.debug.dylib / __preview.dylib
-          # as "unknown nested Mach-O code".
-          xcodebuild \
-            -project iosApp/hskwidget.xcodeproj \
-            -scheme hskwidget \
-            -configuration Debug \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build/ios-app \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" \
-            ENABLE_DEBUG_DYLIB=NO \
-            OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES \
-            SKIP_CRASHLYTICS_UPLOAD=YES \
-            build
-
-      - name: Package unsigned app
-        run: |
-          app="build/ios-app/Build/Products/Debug-iphoneos/hskwidget.app"
-          test -d "$app"
-          test -x "$app/hskwidget"
-          # ditto preserves symlinks and executable bits, unlike a plain zip.
-          ditto -c -k --sequesterRsrc --keepParent \
-            "$app" "build/hskwidget-unsigned-debug.app.zip"
-          ls -lh "build/hskwidget-unsigned-debug.app.zip"
-
-      - name: Upload unsigned iOS app artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: hskwidget-unsigned-debug-${{ github.sha }}
-          path: build/hskwidget-unsigned-debug.app.zip
-          if-no-files-found: error
-          retention-days: 30
-          overwrite: true
-
   build-ios-release:
     name: Build, sign and upload App Store release
     runs-on: macos-latest
@@ -237,7 +88,7 @@ jobs:
           path: |
             ~/.konan
             ~/.konan/dependencies
-          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ios-kmp.yml') }}
+          key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ios-release.yml') }}
           restore-keys: |
             ${{ runner.os }}-konan-
 
