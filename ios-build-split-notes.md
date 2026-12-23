@@ -589,5 +589,8 @@ Diagnosis state:
   Xcode 26.6 / iOS 26.5 SDK) to `runs-on: xcode-27` (macOS 27, Xcode 27.1
   default, iOS 27.x SDKs). This clears advisory 90725: from April 2027
   App Store uploads must be built with the iOS 27 SDK (Xcode 27+).
-- Still to verify on the first run: Kotlin/Native link and Firebase/Swift
-  compilation under Xcode 27 on the new image.
+- Verified: debug workflow run 51262604104 succeeded on the `xcode-27`
+  image — log shows `Xcode 27.1` (Build 27A9275), the KMP framework
+  linked, Firebase/Swift compiled, and the real Firebase plist was
+  embedded. Debug artifact `hskwidget-unsigned-debug-<sha>` uploaded.
+  The release workflow on Xcode 27 is not yet run (first build code 79).
