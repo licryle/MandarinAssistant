@@ -6,7 +6,7 @@ expect class HSKOCR() {
     fun init()
     suspend fun process(
         imagePath: PlatformFile,
-        successCallback: (String?) -> Unit,
+        successCallback: (List<OcrLine>?) -> Unit,
         failureCallBack: (Exception) -> Unit
     )
 }

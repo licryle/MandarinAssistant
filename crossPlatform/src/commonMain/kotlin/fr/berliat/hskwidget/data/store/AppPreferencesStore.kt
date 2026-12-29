@@ -83,6 +83,7 @@ class AppPreferencesStore private constructor(
     val searchFilterHasAnnotation = registerBooleanPref("search_filter_hasAnnotation", false)
     val readerSeparateWords = registerBooleanPref("reader_separate_word", false)
     val readerShowAllPinyins = registerBooleanPref("reader_show_pinyins", false)
+    val readerRemovePinyin = registerBooleanPref("reader_remove_pinyin", true)
 
     // --- Int preferences ---
     val appVersionCode = registerIntPref("appVersionCode", 0)

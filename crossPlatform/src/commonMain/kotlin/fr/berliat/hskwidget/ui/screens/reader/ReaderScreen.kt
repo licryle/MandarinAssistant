@@ -107,6 +107,7 @@ fun ReaderScreen(
             textSizeMode = TextSizeMode.READER,
             showSeparatorFilter = true,
             showPinyinFilter = true,
+            showRemovePinyinFilter = true,
             modifier = modifier
         )
 

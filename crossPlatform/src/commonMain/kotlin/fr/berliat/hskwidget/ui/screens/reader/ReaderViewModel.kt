@@ -12,6 +12,8 @@ import co.touchlab.kermit.Logger
 import fr.berliat.hsktextviews.HSKTextSegmenter
 import fr.berliat.hskwidget.core.Utils
 import fr.berliat.hskwidget.core.HSKOCR
+import fr.berliat.hskwidget.core.OcrLine
+import fr.berliat.hskwidget.core.OcrPinyinStripper
 import fr.berliat.hskwidget.data.dao.AnnotatedChineseWordDAO
 import fr.berliat.hskwidget.data.dao.ChineseWordFrequencyDAO
 import fr.berliat.hskwidget.data.model.AnnotatedChineseWord
@@ -101,7 +103,34 @@ class ReaderViewModel(
         annotatedChineseWordDAO
     )
 
-    fun setText(s: String) { _uiState.update { it.copy(text = s) } }
+    // Base text (e.g. a picture caption) and the structured results of every OCR
+    // run, kept so printed-pinyin stripping can be re-applied when the reader
+    // toggle changes, without re-running OCR.
+    private var baseText: String = ""
+    private val ocrResults: MutableList<List<OcrLine>> = mutableListOf()
+
+    fun setText(s: String) {
+        baseText = s
+        rebuildText()
+    }
+
+    /**
+     * Rebuilds the displayed text from the base text and every OCR run, applying the
+     * current "remove printed pinyin" preference so toggling it updates text that was
+     * already OCR'd.
+     */
+    private fun rebuildText(removePinyin: Boolean = appPreferences.readerRemovePinyin.value) {
+        val sb = StringBuilder()
+        if (baseText.isNotEmpty()) sb.append(baseText)
+        for (lines in ocrResults) {
+            val flattened = OcrPinyinStripper.process(lines, removePinyin)
+            if (flattened.isNotEmpty()) {
+                if (sb.isNotEmpty()) sb.append("\n\n")
+                sb.append(flattened)
+            }
+        }
+        _uiState.update { it.copy(text = sb.toString()) }
+    }
 
     private val _error = MutableStateFlow<StringResource?>(null)
     val error: StateFlow<StringResource?> = _error
@@ -110,6 +139,14 @@ class ReaderViewModel(
     val wordSeparator = WORD_SEPARATOR
 
     init {
+        // Re-apply the "remove printed pinyin" preference to already-OCR'd text
+        // whenever the reader toggle changes, without re-running OCR.
+        viewModelScope.launch(AppDispatchers.IO) {
+            appPreferences.readerRemovePinyin.asStateFlow().collect { removePinyin ->
+                rebuildText(removePinyin)
+            }
+        }
+
         viewModelScope.launch(AppDispatchers.IO) {
             // The segmenter preload is deferred at startup to protect TTFS, but
             // the Reader blocks on isReady() from the moment it opens (e.g. a
@@ -202,10 +239,10 @@ class ReaderViewModel(
                 )
                 return@launch
             }
-            HSKOCR().process(imagePath, { text ->
-                Logger.d(tag = TAG, messageString = "Recognized text length: ${text?.length ?: 0}")
+            HSKOCR().process(imagePath, { lines ->
+                Logger.d(tag = TAG, messageString = "Recognized ${lines?.size ?: 0} lines")
 
-                if (text == null) {
+                if (lines.isNullOrEmpty()) {
                     Logger.w(tag = TAG, messageString = "No text found in image")
                     _error.value = Res.string.ocr_display_no_text_found
                     Logging.logAnalyticsEvent(
@@ -213,16 +250,13 @@ class ReaderViewModel(
                         mapOf("REASON" to "no_text")
                     )
                 } else {
-                    Logger.i(tag = TAG, messageString = "Text recognition success. Appending text.")
-                    var newText = text
-                    if (_uiState.value.text.isNotEmpty()) newText = "\n\n" + text
-
-
-                    _uiState.update { it.copy(text = it.text + newText) }
+                    Logger.i(tag = TAG, messageString = "Text recognition success. Adding ${lines.size} lines.")
+                    ocrResults.add(lines)
                     Logging.logAnalyticsEvent(
                         Logging.ANALYTICS_EVENTS.OCR_RECOGNIZE_SUCCESS,
-                        mapOf("TEXT_LEN" to text.length.toString())
+                        mapOf("TEXT_LEN" to OcrPinyinStripper.process(lines, appPreferences.readerRemovePinyin.value).length.toString())
                     )
+                    rebuildText()
                 }
                 _uiState.update { it.copy(isProcessing = false) }
             }, { e ->

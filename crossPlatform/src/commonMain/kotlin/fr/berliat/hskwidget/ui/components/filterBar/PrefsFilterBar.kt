@@ -29,12 +29,14 @@ fun PrefsFilterBar(
     showAnnotationFilter: Boolean = false,
     showSeparatorFilter: Boolean = false,
     showPinyinFilter: Boolean = false,
+    showRemovePinyinFilter: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val selectedLocale by prefs.dictionaryLocale.asStateFlow().collectAsState()
     val hasAnnotation by prefs.searchFilterHasAnnotation.asStateFlow().collectAsState()
     val separatorEnabled by prefs.readerSeparateWords.asStateFlow().collectAsState()
     val showPinyins by prefs.readerShowAllPinyins.asStateFlow().collectAsState()
+    val removePinyin by prefs.readerRemovePinyin.asStateFlow().collectAsState()
 
     FilterBar(
         selectedLocale = selectedLocale,
@@ -68,6 +70,16 @@ fun PrefsFilterBar(
                 prefs.readerShowAllPinyins.value = enabled
                 Logging.logAnalyticsEvent(
                     Logging.ANALYTICS_EVENTS.OCR_TOGGLE_PINYIN,
+                    mapOf("ENABLED" to enabled.toString())
+                )
+            }
+        } else null,
+        removePinyinEnabled = removePinyin,
+        onRemovePinyinToggle = if (showRemovePinyinFilter) {
+            { enabled ->
+                prefs.readerRemovePinyin.value = enabled
+                Logging.logAnalyticsEvent(
+                    Logging.ANALYTICS_EVENTS.OCR_TOGGLE_REMOVE_PINYIN,
                     mapOf("ENABLED" to enabled.toString())
                 )
             }

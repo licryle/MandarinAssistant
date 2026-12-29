@@ -20,7 +20,7 @@ actual class HSKOCR actual constructor() {
 	@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 	actual suspend fun process(
 		imagePath: PlatformFile,
-		successCallback: (String?) -> Unit,
+		successCallback: (List<OcrLine>?) -> Unit,
 		failureCallBack: (Exception) -> Unit
 	) = withContext(Dispatchers.Main) {
 		try {
@@ -52,18 +52,33 @@ actual class HSKOCR actual constructor() {
 
 				Logger.d(tag = TAG, messageString = "Found ${observations.size} text observations in image.")
 
-				val recognizedText = observations.joinToString(", ") { observation ->
+				// Vision boxes are normalized with a bottom-left origin; convert them to the
+				// top-left origin space used by OcrBox (scaled by 1000).
+				val ocrElements = observations.mapNotNull { observation ->
 					val candidates: List<VNRecognizedText> = observation.topCandidates(1u) as List<VNRecognizedText>
 					val topCandidate: VNRecognizedText? = candidates.firstOrNull()
 
 					val textResult: String = topCandidate?.string ?: ""
 					Logger.d(tag = TAG, messageString = "Candidate string found: $textResult")
 
-					textResult
+					if (textResult.isEmpty()) return@mapNotNull null
+
+					val box = observation.boundingBox
+					OcrElement(
+						text = textResult,
+						box = OcrBox(
+							left = (box.origin.x * 1000).toFloat(),
+							top = ((1.0 - (box.origin.y + box.size.height)) * 1000).toFloat(),
+							right = ((box.origin.x + box.size.width) * 1000).toFloat(),
+							bottom = ((1.0 - box.origin.y) * 1000).toFloat()
+						)
+					)
 				}
 
-				Logger.i(tag = TAG, messageString = "OCR extraction complete, length: ${recognizedText.length}")
-				successCallback(recognizedText)
+				val ocrLines = OcrPinyinStripper.groupIntoLines(ocrElements)
+
+				Logger.i(tag = TAG, messageString = "OCR extraction complete, ${ocrLines.size} lines")
+				successCallback(ocrLines)
 			}.apply {
 				recognitionLevel = VNRequestTextRecognitionLevelAccurate
 				recognitionLanguages = listOf("zh-Hans", "zh-Hant")

@@ -14,14 +14,13 @@ import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-import kotlin.text.StringBuilder
 import androidx.core.net.toUri
 
 actual class HSKOCR actual constructor() {
     actual fun init() {}
 
     actual suspend fun process(imagePath: PlatformFile,
-                               successCallback: (String?) -> Unit,
+                               successCallback: (List<OcrLine>?) -> Unit,
                                failureCallBack: (Exception) -> Unit) {
         withContext(Dispatchers.Default) {
             try {
@@ -55,7 +54,7 @@ actual class HSKOCR actual constructor() {
         }
     }
 
-    private fun googleTextToString(text: Text, callBack: (String?) -> Unit) {
+    private fun googleTextToString(text: Text, callBack: (List<OcrLine>?) -> Unit) {
         Logger.d(tag = TAG, messageString = "processTextRecognitionResult")
         val blocks: List<Text.TextBlock> = text.textBlocks
         if (blocks.isEmpty()) {
@@ -63,24 +62,28 @@ actual class HSKOCR actual constructor() {
             return
         }
 
-        val concatText = StringBuilder()
-        for (i in blocks.indices) {
-            val lines: List<Text.Line> = blocks[i].lines
-            for (j in lines.indices) {
-                val elements: List<Text.Element> = lines[j].elements
-                for (k in elements.indices) {
-                    Logger.d(tag = TAG, messageString = elements[k].text)
-                    concatText.append(elements[k].text)
-                }
-                Logger.d(tag = TAG, messageString = "END OF LINE")
-                concatText.append("\n\n")
-            }
-            Logger.d(tag = TAG, messageString = "END OF BLOCK")
+        // Build platform-neutral lines/elements (with bounding boxes) so the pinyin
+        // stripper (run by the ReaderViewModel) can use spatial evidence.
+        val ocrLines = blocks.flatMap { block -> block.lines }.map { line ->
+            OcrLine(line.elements.map { element ->
+                val rect = element.boundingBox
+                OcrElement(
+                    text = element.text,
+                    box = rect?.let {
+                        OcrBox(
+                            left = it.left.toFloat(),
+                            top = it.top.toFloat(),
+                            right = it.right.toFloat(),
+                            bottom = it.bottom.toFloat()
+                        )
+                    }
+                )
+            })
         }
 
-        Logger.i(tag = TAG, messageString = "Text recognition extracted, moving to display fragment: \n$concatText")
+        Logger.i(tag = TAG, messageString = "Text recognition extracted ${ocrLines.size} lines")
 
-        callBack(concatText.toString())
+        callBack(ocrLines)
     }
 
     companion object {

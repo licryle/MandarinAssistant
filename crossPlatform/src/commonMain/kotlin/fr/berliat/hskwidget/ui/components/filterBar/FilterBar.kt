@@ -21,6 +21,7 @@ import fr.berliat.hskwidget.ui.theme.AppTheme
  * - Optional annotation filter chip (shown when [onHasAnnotationToggle] is non-null)
  * - Optional word separator chip (shown when [onSeparatorToggle] is non-null)
  * - Optional pinyin chip (shown when [onPinyinToggle] is non-null)
+ * - Optional remove-pinyin chip (shown when [onRemovePinyinToggle] is non-null)
  */
 @Composable
 fun FilterBar(
@@ -34,7 +35,9 @@ fun FilterBar(
     separatorEnabled: Boolean = false,
     onSeparatorToggle: ((Boolean) -> Unit)? = null,
     showPinyins: Boolean = false,
-    onPinyinToggle: ((Boolean) -> Unit)? = null
+    onPinyinToggle: ((Boolean) -> Unit)? = null,
+    removePinyinEnabled: Boolean = false,
+    onRemovePinyinToggle: ((Boolean) -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
 
@@ -79,6 +82,13 @@ fun FilterBar(
                 onToggle = onPinyinToggle
             )
         }
+
+        if (onRemovePinyinToggle != null) {
+            RemovePinyinChip(
+                selected = removePinyinEnabled,
+                onToggle = onRemovePinyinToggle
+            )
+        }
     }
 }
 
@@ -96,7 +106,9 @@ fun FilterBarPreview() {
             separatorEnabled = true,
             onSeparatorToggle = {},
             showPinyins = true,
-            onPinyinToggle = {}
+            onPinyinToggle = {},
+            removePinyinEnabled = true,
+            onRemovePinyinToggle = {}
         )
     }
 }
