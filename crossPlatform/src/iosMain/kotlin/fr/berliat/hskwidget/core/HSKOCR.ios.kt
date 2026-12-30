@@ -4,7 +4,7 @@ import co.touchlab.kermit.Logger
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
 
-import kotlinx.cinterop.readValue
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -64,17 +64,19 @@ actual class HSKOCR actual constructor() {
 
 					if (textResult.isEmpty()) return@mapNotNull null
 
-					// boundingBox is returned as a CValue<CGRect>; readValue() unwraps the C struct.
-					val box = observation.boundingBox.readValue()
-					OcrElement(
-						text = textResult,
-						box = OcrBox(
-							left = (box.origin.x * 1000).toFloat(),
-							top = ((1.0 - (box.origin.y + box.size.height)) * 1000).toFloat(),
-							right = ((box.origin.x + box.size.width) * 1000).toFloat(),
-							bottom = ((1.0 - box.origin.y) * 1000).toFloat()
+					// boundingBox is returned as a CValue<CGRect>; useContents unwraps the C struct
+					// and gives us the CGRect receiver to read origin/size fields.
+					observation.boundingBox.useContents {
+						OcrElement(
+							text = textResult,
+							box = OcrBox(
+								left = (origin.x * 1000).toFloat(),
+								top = ((1.0 - (origin.y + size.height)) * 1000).toFloat(),
+								right = ((origin.x + size.width) * 1000).toFloat(),
+								bottom = ((1.0 - origin.y) * 1000).toFloat()
+							)
 						)
-					)
+					}
 				}
 
 				val ocrLines = OcrPinyinStripper.groupIntoLines(ocrElements)
