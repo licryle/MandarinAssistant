@@ -231,6 +231,89 @@ class OcrPinyinStripperTest {
         assertEquals("香蕉banana", OcrPinyinStripper.process(lines, removePinyin = true))
     }
 
+    // ---------- iOS Vision log scenarios (merged pinyin + hanzi lines) ----------
+
+    @Test
+    fun stripsMergedLineWithSubstitutionErrorRun() {
+        // Real device log: Vision merged the printed pinyin "mei hou wang chu shi" into
+        // one element, mangling the tone-marked vowel of "chū" into "chd". The run no
+        // longer segments, but the element is still a pinyin majority (shi is STRONG),
+        // so it must be dropped while the hanzi observation on the same line is kept.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("meihouwangchd shi", 100, 10, 400, 35),
+                    el("美猴王出世", 100, 50, 600, 110),
+                )
+            )
+        )
+        assertEquals("美猴王出世", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsMergedLineWithShortUnsegmentableRun() {
+        // Real device log: "gun chu" merged into "gunchi" (6 letters, below the
+        // segmentation threshold). The element is a pinyin majority, so it is dropped.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("beng lie cong shi tou zhong gunchi yi ge luan", 100, 10, 500, 35),
+                    el("猴子", 100, 50, 600, 110),
+                )
+            )
+        )
+        assertEquals("猴子", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsMergedLineWithToneMangledVowels() {
+        // Real device log: tone-marked vowels mangled at edit distance 1 (tiān -> tion),
+        // and a merged annotation "shan zhong" arriving as one run. The line carries
+        // hanzi, so the annotation hypothesis holds and the majority-pinyin element is
+        // dropped.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("tion he shanzhong de dong wu yi qi wan le", 100, 10, 500, 35),
+                    el("动物", 100, 50, 600, 110),
+                )
+            )
+        )
+        assertEquals("动物", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsStandaloneSegmentableRunOnHanziLine() {
+        // Real device log: a lone element "shanzhong" (shan + zhong merged, no spaces)
+        // on a line that also carries hanzi. The run segments into inventory syllables,
+        // and hanzi on the same line is evidence enough to upgrade it to STRONG.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("shanzhong", 100, 10, 300, 35),
+                    el("山", 100, 50, 600, 110),
+                )
+            )
+        )
+        assertEquals("山", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsMergedElementWithSubstitutionErrorTokens() {
+        // Real device log: substitution errors (páo -> pdo, zǎo -> zdo, ...) mixed with
+        // confident syllables. The element is a pinyin majority with at least one STRONG
+        // token, so it is dropped even though some tokens are unrecognized Latin.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("mao shi pdo zdo", 100, 10, 400, 35),
+                    el("猫", 100, 50, 600, 110),
+                )
+            )
+        )
+        assertEquals("猫", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
     // ---------- NFC repair ----------
 
     @Test

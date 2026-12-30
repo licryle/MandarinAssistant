@@ -118,8 +118,13 @@ object OcrPinyinStripper {
         if (removePinyin) {
             parsedLines.forEachIndexed { index, line ->
                 val spatial = spatialEvidence[index]
+                // Vision often merges a printed pinyin annotation into the hanzi
+                // observation on the same line, so the line carries hanzi while the
+                // pinyin element itself does not, and computeSpatialEvidence skips
+                // hanzi-bearing lines entirely. The hanzi present anywhere on the line
+                // is evidence enough for the annotation hypothesis.
+                val lineHasHanzi = line.tokens.any { it.kind == OcrTokenKind.HANZI }
                 line.elements.forEach { parsed ->
-                    val elementHasHanzi = parsed.tokens.any { it.kind == OcrTokenKind.HANZI }
                     parsed.tokens.forEach { token ->
                         if (token.kind != OcrTokenKind.LATIN) return@forEach
                         // (a) Fuzzy single tokens next to hanzi become WEAK.
@@ -130,10 +135,10 @@ object OcrPinyinStripper {
                         // (b) A long run that segments into inventory syllables is confident
                         // pinyin even without spaces — iOS Vision merges a whole visual line
                         // into one observation and drops the spaces between syllables. The
-                        // upgrade needs supporting evidence: spatial proximity, hanzi in the
-                        // same element, or tone marks inside the run.
+                        // upgrade needs supporting evidence: spatial proximity, hanzi on the
+                        // same line, or tone marks inside the run.
                         if (token.text.length >= SEGMENT_MIN_LENGTH &&
-                            (spatial || elementHasHanzi || PinyinSyllables.hasToneMark(token.text)) &&
+                            (spatial || lineHasHanzi || PinyinSyllables.hasToneMark(token.text)) &&
                             segmentPinyinRun(token.text)
                         ) {
                             token.kind = OcrTokenKind.PINYIN_STRONG
@@ -233,8 +238,9 @@ object OcrPinyinStripper {
      * confident pinyin token ([OcrTokenKind.PINYIN_STRONG]) and keeps everything else:
      *  - an element with hanzi keeps its hanzi and its non-pinyin text (the case where
      *    Vision merged printed pinyin into the hanzi observation);
-     *  - a pure pinyin element (no hanzi, every letter token confident) is dropped;
-     *  - a no-hanzi element with mixed evidence is kept unchanged.
+     *  - a no-hanzi element whose letter tokens are a pinyin majority with at least one
+     *    confident syllable is dropped (punctuation included);
+     *  - a no-hanzi element with mixed or no evidence is kept unchanged.
      */
     private fun elementTextAfterStripping(parsed: ParsedElement): String? {
         val tokens = parsed.tokens
@@ -246,11 +252,16 @@ object OcrPinyinStripper {
                     it.kind == OcrTokenKind.PINYIN_WEAK ||
                     it.kind == OcrTokenKind.LATIN
             }
-            // Pure pinyin element: drop it (punctuation included). Mixed evidence or no
-            // letter tokens: keep unchanged.
-            return if (letterTokens.isNotEmpty() &&
-                letterTokens.all { it.kind == OcrTokenKind.PINYIN_STRONG }
-            ) {
+            if (letterTokens.isEmpty()) return parsed.element.text
+            // Majority-pinyin element: drop it. Mirrors verdictFor — a single confident
+            // syllable next to unrecognized Latin text (OCR error runs like
+            // "meihouwangchd shi") is enough, but a run of fuzzy matches alone (English
+            // words that happen to be near-syllables) is never dropped.
+            val pinyinCount = letterTokens.count {
+                it.kind == OcrTokenKind.PINYIN_STRONG || it.kind == OcrTokenKind.PINYIN_WEAK
+            }
+            val strongCount = letterTokens.count { it.kind == OcrTokenKind.PINYIN_STRONG }
+            return if (pinyinCount * 2 >= letterTokens.size && strongCount >= 1) {
                 null
             } else {
                 parsed.element.text
