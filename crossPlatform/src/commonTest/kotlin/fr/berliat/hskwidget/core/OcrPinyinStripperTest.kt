@@ -154,6 +154,83 @@ class OcrPinyinStripperTest {
         assertTrue("你好" in result)
     }
 
+    // ---------- iOS Vision merged observations ----------
+
+    @Test
+    fun stripsMergedPinyinRunAboveHanzi() {
+        // Vision merges "měi hòu wáng chū shì" into one observation without spaces.
+        val lines = listOf(
+            OcrLine(pinyinLine("meihouwangchushi", 10)),
+            OcrLine(hanziLine("美猴王出世", 50)),
+        )
+        assertEquals("美猴王出世", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsMergedPinyinRunWithOcrGlitchAboveHanzi() {
+        // Real device output: a stray "h" got merged into the run (OCR glitch on the
+        // "wang|chù" boundary). One deleted character must still segment cleanly.
+        val lines = listOf(
+            OcrLine(pinyinLine("meihouwanghchushi", 10)),
+            OcrLine(hanziLine("美猴王出世", 50)),
+        )
+        assertEquals("美猴王出世", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsToneMarkedMergedRunWithoutSpatialEvidence() {
+        // No hanzi anywhere and no boxes to reason about: the tone marks inside the run
+        // are the only evidence, and they must be enough.
+        val lines = listOf(OcrLine(pinyinLine("nǐhǎoshìjiè", 10)))
+        assertEquals("", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun keepsMergedRunWithoutAnyEvidence() {
+        // No spatial evidence, no hanzi, no tone marks: the run is kept.
+        val lines = listOf(OcrLine(pinyinLine("meihouwangchushi", 10)))
+        assertEquals("meihouwangchushi", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsPinyinMergedIntoHanziObservation() {
+        // Vision put the pinyin and the hanzi in the same observation.
+        val lines = listOf(
+            OcrLine(listOf(el("meihouwangchushi美猴王出世", 100, 50, 600, 110))),
+        )
+        assertEquals("美猴王出世", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun stripsToneMarkedPinyinMergedIntoHanziObservation() {
+        val lines = listOf(
+            OcrLine(listOf(el("měihóuwángchūshì美猴王出世", 100, 50, 600, 110))),
+        )
+        assertEquals("美猴王出世", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
+    @Test
+    fun keepsLongEnglishWordNextToHanzi() {
+        // "Adventures" (10 letters) does not segment into inventory syllables within the
+        // skip budget, so it survives even with spatial evidence.
+        val lines = listOf(
+            OcrLine(listOf(el("Adventures", 50, 20, 400, 60))),
+            OcrLine(hanziLine("西游记", 100)),
+        )
+        val result = OcrPinyinStripper.process(lines, removePinyin = true)
+        assertTrue("Adventures" in result)
+        assertTrue("西游记" in result)
+    }
+
+    @Test
+    fun keepsShortEnglishInsideHanziElement() {
+        // "banana" is below the segmentation threshold: the element is kept whole.
+        val lines = listOf(
+            OcrLine(listOf(el("香蕉banana", 100, 50, 600, 110))),
+        )
+        assertEquals("香蕉banana", OcrPinyinStripper.process(lines, removePinyin = true))
+    }
+
     // ---------- NFC repair ----------
 
     @Test

@@ -51,6 +51,12 @@ data class OcrLine(val elements: List<OcrElement>)
  * The classifier is deliberately conservative: text is kept whenever the evidence for
  * printed pinyin is insufficient, so English titles or Latin text interleaved with Chinese
  * survive. A line is only dropped entirely when it contains no hanzi at all.
+ *
+ * iOS Vision returns one observation per visual line and drops the spaces between syllables,
+ * so printed pinyin arrives as one long Latin run ("měi hòu wáng chū shì" -> "meihouwangchushi").
+ * Such runs are segmented back into inventory syllables before classification (see
+ * [segmentPinyinRun]), and pinyin merged into a hanzi observation is stripped from the
+ * element text while the hanzi is kept (see [elementTextAfterStripping]).
  */
 object OcrPinyinStripper {
 
@@ -65,6 +71,25 @@ object OcrPinyinStripper {
         /** Keep hanzi elements, drop elements that are pure pinyin. */
         STRIP_PINYIN_ELEMENTS,
     }
+
+    // -- Segmentation tuning ----------------------------------------------------
+
+    /**
+     * Longest candidate considered during segmentation. Inventory bases are at most 6
+     * letters (readings are capped at 7 characters including the tone digit); 7 leaves a
+     * small margin without costing anything.
+     */
+    private const val MAX_BASE_LEN = 7
+
+    /**
+     * Shortest Latin run considered for segmentation. Below this length, segmentation is
+     * skipped entirely: short English words ("banana") would otherwise segment cleanly into
+     * inventory syllables.
+     */
+    private const val SEGMENT_MIN_LENGTH = 8
+
+    /** Runs of at least this length may afford a second skipped character. */
+    private const val LONG_RUN_LENGTH = 16
 
     /**
      * Classifies [lines] and returns the flattened text.
@@ -89,19 +114,29 @@ object OcrPinyinStripper {
         // Pass 2: spatial evidence — is this line small and close to a hanzi line?
         val spatialEvidence = computeSpatialEvidence(parsedLines)
 
-        // Pass 3: upgrade fuzzy Latin tokens to WEAK, but only where spatial evidence
-        // supports the annotation hypothesis.
+        // Pass 3: upgrade Latin tokens where the annotation hypothesis is supported.
         if (removePinyin) {
             parsedLines.forEachIndexed { index, line ->
-                if (spatialEvidence[index]) {
-                    line.elements.forEach { parsed ->
-                        parsed.tokens.forEach { token ->
-                            if (token.kind == OcrTokenKind.LATIN &&
-                                token.text.length >= 2 &&
-                                PinyinSyllables.isNearSyllable(token.text)
-                            ) {
-                                token.kind = OcrTokenKind.PINYIN_WEAK
-                            }
+                val spatial = spatialEvidence[index]
+                line.elements.forEach { parsed ->
+                    val elementHasHanzi = parsed.tokens.any { it.kind == OcrTokenKind.HANZI }
+                    parsed.tokens.forEach { token ->
+                        if (token.kind != OcrTokenKind.LATIN) return@forEach
+                        // (a) Fuzzy single tokens next to hanzi become WEAK.
+                        if (spatial && token.text.length >= 2 && PinyinSyllables.isNearSyllable(token.text)) {
+                            token.kind = OcrTokenKind.PINYIN_WEAK
+                            return@forEach
+                        }
+                        // (b) A long run that segments into inventory syllables is confident
+                        // pinyin even without spaces — iOS Vision merges a whole visual line
+                        // into one observation and drops the spaces between syllables. The
+                        // upgrade needs supporting evidence: spatial proximity, hanzi in the
+                        // same element, or tone marks inside the run.
+                        if (token.text.length >= SEGMENT_MIN_LENGTH &&
+                            (spatial || elementHasHanzi || PinyinSyllables.hasToneMark(token.text)) &&
+                            segmentPinyinRun(token.text)
+                        ) {
+                            token.kind = OcrTokenKind.PINYIN_STRONG
                         }
                     }
                 }
@@ -116,8 +151,8 @@ object OcrPinyinStripper {
                 LineVerdict.KEEP -> flattenElements(line.elements.map { it.element.text })
                 LineVerdict.STRIP -> null
                 LineVerdict.STRIP_PINYIN_ELEMENTS -> {
-                    val kept = line.elements.filter { !shouldStripElement(it) }
-                    if (kept.isEmpty()) null else flattenElements(kept.map { it.element.text })
+                    val kept = line.elements.mapNotNull { elementTextAfterStripping(it) }
+                    if (kept.isEmpty()) null else flattenElements(kept)
                 }
             }
             if (keptText != null) keptLines.add(keptText)
@@ -191,21 +226,40 @@ object OcrPinyinStripper {
     }
 
     /**
-     * An element of a mixed (hanzi + pinyin) line is stripped when it carries at least one
-     * token, no hanzi, and every letter token is a confident pinyin syllable. Weak or Latin
-     * tokens keep the element.
+     * Rebuilds the text of an element of a mixed (hanzi + pinyin) line, or null when the
+     * element should be dropped entirely.
+     *
+     * Tokens partition the element text exactly, so the rebuild skips the text of every
+     * confident pinyin token ([OcrTokenKind.PINYIN_STRONG]) and keeps everything else:
+     *  - an element with hanzi keeps its hanzi and its non-pinyin text (the case where
+     *    Vision merged printed pinyin into the hanzi observation);
+     *  - a pure pinyin element (no hanzi, every letter token confident) is dropped;
+     *  - a no-hanzi element with mixed evidence is kept unchanged.
      */
-    private fun shouldStripElement(parsed: ParsedElement): Boolean {
+    private fun elementTextAfterStripping(parsed: ParsedElement): String? {
         val tokens = parsed.tokens
-        if (tokens.isEmpty()) return false
-        if (tokens.any { it.kind == OcrTokenKind.HANZI }) return false
-        val letterTokens = tokens.filter {
-            it.kind == OcrTokenKind.PINYIN_STRONG ||
-                it.kind == OcrTokenKind.PINYIN_WEAK ||
-                it.kind == OcrTokenKind.LATIN
+        if (tokens.isEmpty()) return parsed.element.text
+        val hasHanzi = tokens.any { it.kind == OcrTokenKind.HANZI }
+        if (!hasHanzi) {
+            val letterTokens = tokens.filter {
+                it.kind == OcrTokenKind.PINYIN_STRONG ||
+                    it.kind == OcrTokenKind.PINYIN_WEAK ||
+                    it.kind == OcrTokenKind.LATIN
+            }
+            // Pure pinyin element: drop it (punctuation included). Mixed evidence or no
+            // letter tokens: keep unchanged.
+            return if (letterTokens.isNotEmpty() &&
+                letterTokens.all { it.kind == OcrTokenKind.PINYIN_STRONG }
+            ) {
+                null
+            } else {
+                parsed.element.text
+            }
         }
-        if (letterTokens.isEmpty()) return false
-        return letterTokens.all { it.kind == OcrTokenKind.PINYIN_STRONG }
+        // Element with hanzi: remove the confident pinyin runs, keep everything else.
+        val sb = StringBuilder()
+        tokens.filter { it.kind != OcrTokenKind.PINYIN_STRONG }.forEach { sb.append(it.text) }
+        return sb.toString().ifEmpty { null }
     }
 
     /** Splits text into runs of hanzi / latin letters / other characters and classifies them. */
@@ -262,6 +316,59 @@ object OcrPinyinStripper {
             code in 0x3400..0x4DBF || // Extension A
             code in 0xF900..0xFAFF || // Compatibility Ideographs
             code in 0x30000..0x3134F // Extension B and beyond
+    }
+
+    // -- Segmentation ----------------------------------------------------------
+
+    /**
+     * True when [run] can be split into inventory syllable bases, allowing the deletion of
+     * up to one extra (OCR glitch) character per syllable. iOS Vision merges the spaces
+     * between syllables of a printed pinyin annotation, so a run like "meihouwangchushi"
+     * must be recognized as mei + hou + wang + chu + shi.
+     *
+     * Dynamic programming over positions of the run: dp[i] holds the minimum number of
+     * deletions needed to cover the first i characters. All transitions consume at least
+     * one character, so processing positions in ascending order is sufficient.
+     */
+    private fun segmentPinyinRun(run: String): Boolean {
+        val budget = if (run.length < LONG_RUN_LENGTH) 1 else 2
+        val dp = IntArray(run.length + 1) { Int.MAX_VALUE }
+        dp[0] = 0
+        for (i in 0 until run.length) {
+            val used = dp[i]
+            if (used > budget) continue
+            // Exact base match: candidate of length 1..MAX_BASE_LEN.
+            val maxLen = minOf(MAX_BASE_LEN, run.length - i)
+            for (len in 1..maxLen) {
+                val base = PinyinSyllables.tonelessBase(run.substring(i, i + len))
+                if (PinyinSyllables.isSyllable(base) && used < dp[i + len]) {
+                    dp[i + len] = used
+                }
+            }
+            // Glitch tolerance: delete one character from a candidate of length len+1.
+            if (used + 1 <= budget) {
+                for (len in 1..MAX_BASE_LEN) {
+                    val end = i + len + 1
+                    if (end > run.length) break
+                    if (isBaseWithOneCharDeleted(run.substring(i, end)) && used + 1 < dp[end]) {
+                        dp[end] = used + 1
+                    }
+                }
+            }
+        }
+        return dp[run.length] <= budget
+    }
+
+    /** True when deleting any single character of [candidate] yields an inventory base. */
+    private fun isBaseWithOneCharDeleted(candidate: String): Boolean {
+        for (skip in candidate.indices) {
+            val sb = StringBuilder(candidate.length - 1)
+            for (i in candidate.indices) {
+                if (i != skip) sb.append(candidate[i])
+            }
+            if (PinyinSyllables.isSyllable(PinyinSyllables.tonelessBase(sb.toString()))) return true
+        }
+        return false
     }
 
     // -- Spatial evidence -------------------------------------------------------
