@@ -63,7 +63,8 @@ actual class HSKOCR actual constructor() {
 
 					if (textResult.isEmpty()) return@mapNotNull null
 
-					val box = observation.boundingBox
+					// boundingBox is returned as a CValue<CGRect>; readValue() unwraps the C struct.
+					val box = observation.boundingBox.readValue()
 					OcrElement(
 						text = textResult,
 						box = OcrBox(
