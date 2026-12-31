@@ -337,6 +337,10 @@ object OcrPinyinStripper {
      * between syllables of a printed pinyin annotation, so a run like "meihouwangchushi"
      * must be recognized as mei + hou + wang + chu + shi.
      *
+     * Candidates are kept to at least two letters (exact bases) and three letters (glitch
+     * candidates) so that degenerate single-character bases cannot glue English words into
+     * a segmentable run. This is what keeps titles such as "lavender sheep" intact.
+     *
      * Dynamic programming over positions of the run: dp[i] holds the minimum number of
      * deletions needed to cover the first i characters. All transitions consume at least
      * one character, so processing positions in ascending order is sufficient.
@@ -348,17 +352,23 @@ object OcrPinyinStripper {
         for (i in 0 until run.length) {
             val used = dp[i]
             if (used > budget) continue
-            // Exact base match: candidate of length 1..MAX_BASE_LEN.
+            // Exact base match: candidate of length 2..MAX_BASE_LEN. Bases shorter than
+            // two letters (single-char interjection readings like "a", "e", "m", "n", "ng",
+            // "o", "r") are degenerate and act as glue that lets English words segment;
+            // requiring two characters drops them.
             val maxLen = minOf(MAX_BASE_LEN, run.length - i)
-            for (len in 1..maxLen) {
+            for (len in 2..maxLen) {
                 val base = PinyinSyllables.tonelessBase(run.substring(i, i + len))
                 if (PinyinSyllables.isSyllable(base) && used < dp[i + len]) {
                     dp[i + len] = used
                 }
             }
-            // Glitch tolerance: delete one character from a candidate of length len+1.
+            // Glitch tolerance: delete one character from a candidate of length len+1, so
+            // the candidate is at least three letters. Short glitch candidates (e.g. "ep"
+            // -> "e") would otherwise let a one-letter base absorb stray letters and keep
+            // an English word segmentable.
             if (used + 1 <= budget) {
-                for (len in 1..MAX_BASE_LEN) {
+                for (len in 2..MAX_BASE_LEN) {
                     val end = i + len + 1
                     if (end > run.length) break
                     if (isBaseWithOneCharDeleted(run.substring(i, end)) && used + 1 < dp[end]) {

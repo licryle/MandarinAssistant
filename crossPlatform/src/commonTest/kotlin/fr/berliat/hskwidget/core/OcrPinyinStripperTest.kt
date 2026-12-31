@@ -223,6 +223,26 @@ class OcrPinyinStripperTest {
     }
 
     @Test
+    fun keepsEnglishTitleNextToHanziWhenSegmentationTightened() {
+        // Regression (reported on device): "lavender" (8 letters) used to segment into
+        // inventory syllables through degenerate one-letter bases (a, e, m, n, ng, o, r —
+        // interjection readings), so an English title on a line that also carries hanzi was
+        // mistaken for printed pinyin and stripped. Requiring two-letter exact bases and
+        // three-letter glitch candidates makes the run non-segmentable, so the title lives.
+        val lines = listOf(
+            OcrLine(
+                listOf(
+                    el("lavender sheep", 50, 10, 400, 35),
+                    el("薰衣草", 50, 50, 600, 110),
+                )
+            )
+        )
+        val result = OcrPinyinStripper.process(lines, removePinyin = true)
+        assertTrue("lavender sheep" in result)
+        assertTrue("薰衣草" in result)
+    }
+
+    @Test
     fun keepsShortEnglishInsideHanziElement() {
         // "banana" is below the segmentation threshold: the element is kept whole.
         val lines = listOf(
