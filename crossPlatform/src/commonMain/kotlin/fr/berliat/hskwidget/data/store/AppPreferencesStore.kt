@@ -81,8 +81,8 @@ class AppPreferencesStore private constructor(
     val dbBackUpDiskActive = registerBooleanPref("database_backup_disk_active", false)
     val ankiSaveNotes = registerBooleanPref("anki_save_notes", false)
     val searchFilterHasAnnotation = registerBooleanPref("search_filter_hasAnnotation", false)
-    val readerSeparateWords = registerBooleanPref("reader_separate_word", false)
-    val readerShowAllPinyins = registerBooleanPref("reader_show_pinyins", false)
+    val readerSeparateWords = registerBooleanPref("reader_separate_word", true)
+    val readerShowAllPinyins = registerBooleanPref("reader_show_pinyins", true)
     val readerRemovePinyin = registerBooleanPref("reader_remove_pinyin", true)
 
     // --- Int preferences ---
